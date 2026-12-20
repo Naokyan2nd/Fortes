@@ -1,0 +1,676 @@
+fileFormatVersion: 2
+guid: 648c80b8a5d2f420a85af77d69badc11
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -4803890116888873548
+    second: NOISEBOOK_noise_black_0
+  - first:
+      213: 7229036125253038720
+    second: NOISEBOOK_noise_black_1
+  - first:
+      213: 441044065841786565
+    second: NOISEBOOK_noise_black_2
+  - first:
+      213: -2760694796839433834
+    second: NOISEBOOK_noise_black_3
+  - first:
+      213: 1069090991322577646
+    second: NOISEBOOK_noise_black_4
+  - first:
+      213: 7383926002701781656
+    second: NOISEBOOK_noise_black_5
+  - first:
+      213: -930799991215451948
+    second: NOISEBOOK_noise_black_6
+  - first:
+      213: 2181969759909075498
+    second: NOISEBOOK_noise_black_7
+  - first:
+      213: -5370678067298953227
+    second: NOISEBOOK_noise_black_8
+  - first:
+      213: 6287228240978363202
+    second: NOISEBOOK_noise_black_9
+  - first:
+      213: 848308652735235364
+    second: NOISEBOOK_noise_black_10
+  - first:
+      213: 6249828857842104462
+    second: NOISEBOOK_noise_black_11
+  - first:
+      213: 1269763227762210297
+    second: NOISEBOOK_noise_black_12
+  - first:
+      213: -3131352502693699751
+    second: NOISEBOOK_noise_black_13
+  - first:
+      213: -6707543159379288061
+    second: NOISEBOOK_noise_black_14
+  - first:
+      213: -5353511380185057259
+    second: NOISEBOOK_noise_black_15
+  - first:
+      213: -4554511735872219531
+    second: NOISEBOOK_noise_black_16
+  - first:
+      213: 854865792251949476
+    second: NOISEBOOK_noise_black_17
+  - first:
+      213: -8386003290366514290
+    second: NOISEBOOK_noise_black_18
+  - first:
+      213: -6006496255179384518
+    second: NOISEBOOK_noise_black_19
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: NOISEBOOK_noise_black_0
+      rect:
+        serializedVersion: 2
+        x: 2
+        y: 3
+        width: 384
+        height: 427
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4b534da0467255db0800000000000000
+      internalID: -4803890116888873548
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NOISEBOOK_noise_black_1
+      rect:
+        serializedVersion: 2
+        x: 20
+        y: 259
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0827c2a0e02b25460800000000000000
+      internalID: 7229036125253038720
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NOISEBOOK_noise_black_2
+      rect:
+        serializedVersion: 2
+        x: 23
+        y: 252
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5ce2bcabd37ee1600800000000000000
+      internalID: 441044065841786565
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NOISEBOOK_noise_black_3
+      rect:
+        serializedVersion: 2
+        x: 17
+        y: 244
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 699cd1585ba00b9d0800000000000000
+      internalID: -2760694796839433834
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NOISEBOOK_noise_black_4
+      rect:
+        serializedVersion: 2
+        x: 14
+        y: 234
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eea3a52a79c26de00800000000000000
+      internalID: 1069090991322577646
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NOISEBOOK_noise_black_5
+      rect:
+        serializedVersion: 2
+        x: 21
+        y: 232
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 89a4fc6e399f87660800000000000000
+      internalID: 7383926002701781656
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NOISEBOOK_noise_black_6
+      rect:
+        serializedVersion: 2
+        x: 8
+        y: 225
+        width: 10
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4d09aaee6522513f0800000000000000
+      internalID: -930799991215451948
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NOISEBOOK_noise_black_7
+      rect:
+        serializedVersion: 2
+        x: 15
+        y: 217
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a2a5602afe9e74e10800000000000000
+      internalID: 2181969759909075498
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NOISEBOOK_noise_black_8
+      rect:
+        serializedVersion: 2
+        x: 13
+        y: 211
+        width: 12
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5f71aabb0c48775b0800000000000000
+      internalID: -5370678067298953227
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NOISEBOOK_noise_black_9
+      rect:
+        serializedVersion: 2
+        x: 12
+        y: 200
+        width: 8
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 243c15526c8b04750800000000000000
+      internalID: 6287228240978363202
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NOISEBOOK_noise_black_10
+      rect:
+        serializedVersion: 2
+        x: 19
+        y: 198
+        width: 6
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4258c22a93cc5cb00800000000000000
+      internalID: 848308652735235364
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NOISEBOOK_noise_black_11
+      rect:
+        serializedVersion: 2
+        x: 22
+        y: 196
+        width: 9
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e88f9a2bb3adbb650800000000000000
+      internalID: 6249828857842104462
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NOISEBOOK_noise_black_12
+      rect:
+        serializedVersion: 2
+        x: 361
+        y: 162
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9f5be9b9dea1f9110800000000000000
+      internalID: 1269763227762210297
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NOISEBOOK_noise_black_13
+      rect:
+        serializedVersion: 2
+        x: 366
+        y: 165
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 95f596a4d733b84d0800000000000000
+      internalID: -3131352502693699751
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NOISEBOOK_noise_black_14
+      rect:
+        serializedVersion: 2
+        x: 367
+        y: 148
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 300a89dd8050ae2a0800000000000000
+      internalID: -6707543159379288061
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NOISEBOOK_noise_black_15
+      rect:
+        serializedVersion: 2
+        x: 194
+        y: 16
+        width: 16
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 518fe0b83c184b5b0800000000000000
+      internalID: -5353511380185057259
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NOISEBOOK_noise_black_16
+      rect:
+        serializedVersion: 2
+        x: 202
+        y: 22
+        width: 7
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5761df105bf1bc0c0800000000000000
+      internalID: -4554511735872219531
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NOISEBOOK_noise_black_17
+      rect:
+        serializedVersion: 2
+        x: 224
+        y: 18
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4a17fc5a8e71ddb00800000000000000
+      internalID: 854865792251949476
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NOISEBOOK_noise_black_18
+      rect:
+        serializedVersion: 2
+        x: 237
+        y: 20
+        width: 12
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e8b6278307eee9b80800000000000000
+      internalID: -8386003290366514290
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: NOISEBOOK_noise_black_19
+      rect:
+        serializedVersion: 2
+        x: 184
+        y: 8
+        width: 12
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a39915dca73a4aca0800000000000000
+      internalID: -6006496255179384518
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      NOISEBOOK_noise_black_0: -4803890116888873548
+      NOISEBOOK_noise_black_1: 7229036125253038720
+      NOISEBOOK_noise_black_10: 848308652735235364
+      NOISEBOOK_noise_black_11: 6249828857842104462
+      NOISEBOOK_noise_black_12: 1269763227762210297
+      NOISEBOOK_noise_black_13: -3131352502693699751
+      NOISEBOOK_noise_black_14: -6707543159379288061
+      NOISEBOOK_noise_black_15: -5353511380185057259
+      NOISEBOOK_noise_black_16: -4554511735872219531
+      NOISEBOOK_noise_black_17: 854865792251949476
+      NOISEBOOK_noise_black_18: -8386003290366514290
+      NOISEBOOK_noise_black_19: -6006496255179384518
+      NOISEBOOK_noise_black_2: 441044065841786565
+      NOISEBOOK_noise_black_3: -2760694796839433834
+      NOISEBOOK_noise_black_4: 1069090991322577646
+      NOISEBOOK_noise_black_5: 7383926002701781656
+      NOISEBOOK_noise_black_6: -930799991215451948
+      NOISEBOOK_noise_black_7: 2181969759909075498
+      NOISEBOOK_noise_black_8: -5370678067298953227
+      NOISEBOOK_noise_black_9: 6287228240978363202
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

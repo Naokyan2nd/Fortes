@@ -147,6 +147,33 @@ public sealed class BattleTutorialOpeningView : MonoBehaviour
         HideAfterPlay();
     }
 
+    /// <summary>
+    /// 文言を出さずに、入場直後の黒画面をフェードアウトして閉じる（プロローグで導入済みのとき用）。
+    /// </summary>
+    /// <param name="duration">フェード秒数。</param>
+    /// <param name="token">キャンセル。</param>
+    /// <returns>閉じるまで待つ UniTask。</returns>
+    public async UniTask FadeOutAsync(float duration, CancellationToken token)
+    {
+        if (_root == null || _rootGroup == null)
+        {
+            HideAfterPlay();
+            return;
+        }
+
+        KillTweens();
+        SetTextAlpha(_bodyLabel, 0f);
+        bool completed = false;
+        _activeSequence = DOTween.Sequence();
+        _activeSequence.SetLink(gameObject, LinkBehaviour.KillOnDestroy);
+        _activeSequence.SetUpdate(true);
+        _activeSequence.Append(_rootGroup.DOFade(0f, duration).SetEase(Ease.OutQuad));
+        _activeSequence.OnComplete(() => completed = true);
+        _activeSequence.OnKill(() => completed = true);
+        await UniTask.WaitUntil(() => completed, cancellationToken: token);
+        HideAfterPlay();
+    }
+
     public void AbortAndReset()
     {
         if (!IsAlive)

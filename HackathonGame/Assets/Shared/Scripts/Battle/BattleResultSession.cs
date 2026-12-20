@@ -6,6 +6,8 @@ public static class BattleResultSession
     static bool _hasPending;
     static bool _isVictory;
     static string _stageId;
+    static bool _hasExpGain;
+    static PlayerLevelGainResult _expGain;
 
     public static void SetPending(bool isVictory, string stageId)
     {
@@ -14,10 +16,19 @@ public static class BattleResultSession
         _stageId = stageId;
     }
 
+    /// <summary>バトル中に付与した経験値（Result でバー演出に使う）。</summary>
+    public static void SetExpGain(PlayerLevelGainResult expGain)
+    {
+        _hasExpGain = true;
+        _expGain = expGain;
+    }
+
     public static void ClearPending()
     {
         _hasPending = false;
         _stageId = null;
+        _hasExpGain = false;
+        _expGain = default;
     }
 
     public static bool TryConsume(out bool isVictory, out string stageId)
@@ -34,5 +45,14 @@ public static class BattleResultSession
         _hasPending = false;
         _stageId = null;
         return true;
+    }
+
+    public static bool TryConsumeExpGain(out PlayerLevelGainResult expGain)
+    {
+        expGain = _expGain;
+        bool hadExpGain = _hasExpGain;
+        _hasExpGain = false;
+        _expGain = default;
+        return hadExpGain;
     }
 }

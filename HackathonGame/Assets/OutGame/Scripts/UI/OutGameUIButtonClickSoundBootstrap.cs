@@ -13,10 +13,14 @@ public static class OutGameUIButtonClickSoundBootstrap
     {
         SceneNames.Home,
         SceneNames.Craft,
+        SceneNames.NoiseBook,
         SceneNames.Outfit,
         SceneNames.Result,
         SceneNames.Scan,
         SceneNames.Stage,
+        // プロローグのスキップ・移動距離の画面のボタンにも鳴らす
+        SceneNames.Title,
+        SceneNames.DistanceDebug,
     };
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]

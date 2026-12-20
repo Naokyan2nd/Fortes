@@ -111,5 +111,12 @@ sealed class HomeLevelGaugeSecretDebugTapForwarder : MonoBehaviour, IPointerClic
     public void OnPointerClick(PointerEventData eventData)
     {
         _target?.RegisterTap();
+
+        // 子の絵でクリックを受けると親まで届かないので、レコ風メーターの表情にも伝える
+        HomeLevelGaugeRecoSkin skin = _target != null ? _target.GetComponent<HomeLevelGaugeRecoSkin>() : null;
+        if (skin != null)
+        {
+            skin.OnPointerClick(eventData);
+        }
     }
 }

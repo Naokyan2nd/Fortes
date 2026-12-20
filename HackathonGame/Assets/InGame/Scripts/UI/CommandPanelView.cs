@@ -6,14 +6,15 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// スキルボタン2枠（攻撃・回復）の入力通知と本番用スプライト表示。
-/// いずれか選択中は非選択側を戻るボタン表示に切り替える。
+/// スキルボタン（攻撃・回復・残響）の入力通知と本番用スプライト表示。
+/// いずれか選択中は非選択側を元のアイコンのまま縮小表示し、押すとそのボタンへ選択を切り替える。
 /// スケールは HUD スライド対象のルートとは別の子 <see cref="SelectionScaleRootName"/> に適用する。
 /// </summary>
 public sealed class CommandPanelView : MonoBehaviour
 {
     public const int AttackSlotIndex = 0;
     private const int HealSlotIndex = 1;
+    private const int HadouSlotIndex = 2;
     private const string ScaleTweenId = "CommandPanelScale";
     private const string SelectionScaleRootName = "SelectionScaleRoot";
 
@@ -43,7 +44,31 @@ public sealed class CommandPanelView : MonoBehaviour
     private Sprite _healSelectedSprite;
 
     [SerializeField]
-    private Sprite _backSprite;
+    private Sprite _hadouNormalSprite;
+
+    [SerializeField]
+    private Sprite _hadouSelectedSprite;
+
+    [Header("Cooldown")]
+    [SerializeField]
+    private Color _cooldownDimColor = new Color(0.45f, 0.45f, 0.45f, 1f);
+
+    [Header("Charge Pips (残響など)")]
+    [SerializeField]
+    private Color _chargePipFilledColor = new Color(1f, 0.62f, 0.3f, 1f);
+
+    [SerializeField]
+    private Color _chargePipEmptyColor = new Color(0.08f, 0.06f, 0.12f, 0.85f);
+
+    [SerializeField]
+    private float _chargePipSize = 30f;
+
+    [SerializeField]
+    private float _chargePipSpacing = 12f;
+
+    [Tooltip("ボタン下端からのピップ位置（ボタン内側）。")]
+    [SerializeField]
+    private float _chargePipBottomOffset = 38f;
 
     [Header("Selection Scale")]
     [SerializeField]
@@ -51,6 +76,10 @@ public sealed class CommandPanelView : MonoBehaviour
 
     [SerializeField]
     private float _normalScale = 1f;
+
+    [SerializeField]
+    [Tooltip("いずれかを選択中、選択されていない他のボタンのスケール。")]
+    private float _otherSlotsScaleWhileSelected = 0.75f;
 
     [SerializeField]
     private float _scaleTweenDuration = 0.12f;
@@ -65,6 +94,9 @@ public sealed class CommandPanelView : MonoBehaviour
 
     private readonly Subject<int> _skillClicked = new Subject<int>();
     private int _selectedSlot = -1;
+    private readonly HashSet<int> _cooldownDimmedSlots = new HashSet<int>();
+    private readonly Dictionary<int, List<Image>> _chargePipsBySlot = new Dictionary<int, List<Image>>();
+    private static Sprite s_chargePipSprite;
     private Transform[] _scaleTargets;
     private Vector3[] _buttonRootRestScales;
 
@@ -303,23 +335,6 @@ public sealed class CommandPanelView : MonoBehaviour
         return button != null ? button.transform as RectTransform : null;
     }
 
-    /// <summary>指定スロットが戻るボタン表示か。</summary>
-    public bool IsSlotBackButton(int slotIndex)
-    {
-        if (_selectedSlot < 0 || slotIndex == _selectedSlot)
-        {
-            return false;
-        }
-
-        if (_skillButtons == null || slotIndex < 0 || slotIndex >= _skillButtons.Length)
-        {
-            return false;
-        }
-
-        Button button = _skillButtons[slotIndex];
-        return button != null && button.interactable;
-    }
-
     /// <summary>
     /// 全スキルボタンの操作可否を一括設定する。
     /// </summary>
@@ -377,6 +392,123 @@ public sealed class CommandPanelView : MonoBehaviour
     }
 
     /// <summary>
+    /// クールダウン中の暗転表示（反映は <see cref="RefreshAfterInteractableBatch"/>）。
+    /// </summary>
+    public void SetSlotCooldownDimmedWithoutRefresh(int slotIndex, bool dimmed)
+    {
+        if (dimmed)
+        {
+            _cooldownDimmedSlots.Add(slotIndex);
+        }
+        else
+        {
+            _cooldownDimmedSlots.Remove(slotIndex);
+        }
+    }
+
+    /// <summary>
+    /// チャージ式スキルの進行度をピップで表示する。チャージ完了（または不要）なら非表示。
+    /// </summary>
+    public void SetSlotChargeProgress(int slotIndex, int current, int required)
+    {
+        if (_skillButtons == null || slotIndex < 0 || slotIndex >= _skillButtons.Length || _skillButtons[slotIndex] == null)
+        {
+            return;
+        }
+
+        bool show = required > 0 && current < required;
+        if (!_chargePipsBySlot.TryGetValue(slotIndex, out List<Image> pips))
+        {
+            if (!show)
+            {
+                return;
+            }
+
+            pips = new List<Image>();
+            _chargePipsBySlot[slotIndex] = pips;
+        }
+
+        Transform parent = _scaleTargets != null && slotIndex < _scaleTargets.Length && _scaleTargets[slotIndex] != null
+            ? _scaleTargets[slotIndex]
+            : _skillButtons[slotIndex].transform;
+        while (pips.Count < required)
+        {
+            pips.Add(CreateChargePip(parent, pips.Count));
+        }
+
+        float totalWidth = required * _chargePipSize + Mathf.Max(0, required - 1) * _chargePipSpacing;
+        for (int i = 0; i < pips.Count; i++)
+        {
+            Image pip = pips[i];
+            bool visible = show && i < required;
+            pip.gameObject.SetActive(visible);
+            if (!visible)
+            {
+                continue;
+            }
+
+            RectTransform rect = pip.rectTransform;
+            rect.sizeDelta = new Vector2(_chargePipSize, _chargePipSize);
+            rect.anchoredPosition = new Vector2(
+                -totalWidth * 0.5f + _chargePipSize * 0.5f + i * (_chargePipSize + _chargePipSpacing),
+                _chargePipBottomOffset);
+            pip.color = i < current ? _chargePipFilledColor : _chargePipEmptyColor;
+        }
+    }
+
+    private Image CreateChargePip(Transform parent, int index)
+    {
+        var pipObject = new GameObject($"ChargePip{index}", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Outline));
+        pipObject.transform.SetParent(parent, false);
+        RectTransform rect = (RectTransform)pipObject.transform;
+        rect.anchorMin = new Vector2(0.5f, 0f);
+        rect.anchorMax = new Vector2(0.5f, 0f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+
+        Image image = pipObject.GetComponent<Image>();
+        image.sprite = GetChargePipSprite();
+        image.raycastTarget = false;
+
+        Outline outline = pipObject.GetComponent<Outline>();
+        outline.effectColor = new Color(1f, 0.85f, 0.7f, 0.9f);
+        outline.effectDistance = new Vector2(2f, -2f);
+        return image;
+    }
+
+    /// <summary>ピップ用の丸スプライト（実行時に生成）。</summary>
+    private static Sprite GetChargePipSprite()
+    {
+        if (s_chargePipSprite != null)
+        {
+            return s_chargePipSprite;
+        }
+
+        const int size = 64;
+        var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            name = "ChargePipCircle",
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Bilinear,
+        };
+        var pixels = new Color32[size * size];
+        float radius = size * 0.5f - 1f;
+        Vector2 center = new Vector2((size - 1) * 0.5f, (size - 1) * 0.5f);
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float alpha = Mathf.Clamp01(radius - Vector2.Distance(new Vector2(x, y), center) + 0.5f);
+                pixels[y * size + x] = new Color32(255, 255, 255, (byte)(alpha * 255f));
+            }
+        }
+
+        texture.SetPixels32(pixels);
+        texture.Apply();
+        s_chargePipSprite = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        return s_chargePipSprite;
+    }
+
+    /// <summary>
     /// <see cref="SetSlotInteractableWithoutRefresh"/> 適用後にスプライト・スケールを一括反映する。
     /// </summary>
     public void RefreshAfterInteractableBatch()
@@ -386,7 +518,7 @@ public sealed class CommandPanelView : MonoBehaviour
     }
 
     /// <summary>
-    /// 指定スロットを選択中表示にする。非選択の使用可能枠は戻る表示。
+    /// 指定スロットを選択中表示にする。非選択の枠は縮小表示。
     /// </summary>
     public void SetSelectedSlot(int slotIndex)
     {
@@ -409,7 +541,7 @@ public sealed class CommandPanelView : MonoBehaviour
     /// <summary>
     /// 選択表示を解除し、全枠を未選択スプライトに戻す。
     /// </summary>
-    public void ClearSelection()
+    public void ClearSelection(bool animate = false)
     {
         if (_selectedSlot < 0)
         {
@@ -418,7 +550,36 @@ public sealed class CommandPanelView : MonoBehaviour
 
         _selectedSlot = -1;
         RefreshAllSlotVisuals();
-        ApplyAllSlotScalesImmediate();
+        if (!animate)
+        {
+            ApplyAllSlotScalesImmediate();
+            return;
+        }
+
+        for (int i = 0; i < _skillButtons.Length; i++)
+        {
+            ApplySlotScale(i, immediate: false);
+        }
+    }
+
+    /// <summary>レイキャストで当たったオブジェクトがいずれかのスキルボタン配下か。</summary>
+    public bool IsPartOfAnySlotButton(GameObject hit)
+    {
+        if (hit == null || _skillButtons == null)
+        {
+            return false;
+        }
+
+        Transform hitTransform = hit.transform;
+        for (int i = 0; i < _skillButtons.Length; i++)
+        {
+            if (_skillButtons[i] != null && hitTransform.IsChildOf(_skillButtons[i].transform))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void RefreshAllSlotVisuals()
@@ -454,22 +615,11 @@ public sealed class CommandPanelView : MonoBehaviour
             return;
         }
 
-        if (previousSlot >= 0)
+        // 選択枠の拡大と同時に、他の枠も縮小（または通常サイズへ）トゥイーンさせる。
+        for (int i = 0; i < _skillButtons.Length; i++)
         {
-            ApplySlotScale(previousSlot, immediate: true);
+            ApplySlotScale(i, immediate: false);
         }
-        else
-        {
-            for (int i = 0; i < _skillButtons.Length; i++)
-            {
-                if (i != currentSlot)
-                {
-                    ApplySlotScale(i, immediate: true);
-                }
-            }
-        }
-
-        ApplySlotScale(currentSlot, immediate: false);
     }
 
     private void RefreshSlotVisual(int slotIndex)
@@ -480,7 +630,7 @@ public sealed class CommandPanelView : MonoBehaviour
             return;
         }
 
-        frame.color = Color.white;
+        frame.color = _cooldownDimmedSlots.Contains(slotIndex) ? _cooldownDimColor : Color.white;
         Sprite sprite = ResolveSprite(slotIndex);
         if (sprite != null)
         {
@@ -490,16 +640,12 @@ public sealed class CommandPanelView : MonoBehaviour
 
     private Sprite ResolveSprite(int slotIndex)
     {
-        if (IsSlotBackButton(slotIndex))
-        {
-            return _backSprite;
-        }
-
         bool isSelected = _selectedSlot == slotIndex;
         return slotIndex switch
         {
             AttackSlotIndex => isSelected ? _attackSelectedSprite : _attackNormalSprite,
             HealSlotIndex => isSelected ? _healSelectedSprite : _healNormalSprite,
+            HadouSlotIndex => isSelected ? _hadouSelectedSprite : _hadouNormalSprite,
             _ => null
         };
     }
@@ -538,7 +684,9 @@ public sealed class CommandPanelView : MonoBehaviour
             button.transform.localScale = _buttonRootRestScales[slotIndex];
         }
 
-        float scaleMultiplier = _selectedSlot == slotIndex ? _selectedScale : _normalScale;
+        float scaleMultiplier = _selectedSlot < 0
+            ? _normalScale
+            : _selectedSlot == slotIndex ? _selectedScale : _otherSlotsScaleWhileSelected;
         Vector3 scaleVector = Vector3.one * scaleMultiplier;
         DOTween.Kill(scaleTarget, ScaleTweenId);
 

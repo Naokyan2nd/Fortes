@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using R3;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -12,6 +13,8 @@ public class EquippedCdBgmManager : MonoBehaviour
     public static EquippedCdBgmManager Instance { get; private set; }
 
     private const string StageScanTrackKey = "stage_scan";
+    // Stage / Scan で流す世界観に合わせた暗めの曲（元の共通曲 StageAndScanMusic はプロジェクトに残してある）
+    private const string DarkStageScanMusicResource = "ScanPanel/ScanMusic_Dark";
 
     [SerializeField] [Range(0f, 1f)] private float bgmVolume = 0.5f;
 
@@ -19,6 +22,8 @@ public class EquippedCdBgmManager : MonoBehaviour
     private string _playingTrackKey = string.Empty;
     private bool _homePitchControlActive;
     private static AudioClip _stageScanMusicClip;
+    // Stage / Scan で優先して流す曲（未設定なら Resources の暗めの曲、それも無ければ元の共通曲）
+    private static AudioClip _scanOnlyMusicClip;
 
     private static readonly HashSet<string> StageScanScenes = new HashSet<string>
     {
@@ -69,6 +74,18 @@ public class EquippedCdBgmManager : MonoBehaviour
         Instance = this;
         DontDestroyOnLoad(gameObject);
         EnsureAudioSource();
+        GameAudioSettings.BgmVolume
+            .Subscribe(_ => ApplyBgmVolume())
+            .AddTo(this);
+    }
+
+    /// <summary>Inspector の基準音量にプレイヤー設定の BGM 倍率を掛けて反映する。</summary>
+    private void ApplyBgmVolume()
+    {
+        if (_bgmSource != null)
+        {
+            _bgmSource.volume = bgmVolume * GameAudioSettings.BgmVolume.CurrentValue;
+        }
     }
 
     private void OnEnable()
@@ -152,6 +169,24 @@ public class EquippedCdBgmManager : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Stage / Scan で優先して流す曲を設定する（null なら既定の暗めの曲）。
+    /// </summary>
+    public void SetScanOnlyMusic(AudioClip clip)
+    {
+        if (_scanOnlyMusicClip == clip)
+        {
+            return;
+        }
+
+        _scanOnlyMusicClip = clip;
+        string sceneName = SceneManager.GetActiveScene().name;
+        if (IsStageScanScene(sceneName) || ShouldUseStageScanMusicInOutfit(sceneName))
+        {
+            RefreshForActiveScene(forceClipRefresh: true);
+        }
+    }
+
     public void SetHomePitchControlActive(bool active)
     {
         _homePitchControlActive = active;
@@ -224,7 +259,13 @@ public class EquippedCdBgmManager : MonoBehaviour
 
     private void PlayStageScanMusic(bool forceClipRefresh)
     {
-        AudioClip clip = ResolveStageAndScanMusic();
+        if (_scanOnlyMusicClip == null)
+        {
+            _scanOnlyMusicClip = Resources.Load<AudioClip>(DarkStageScanMusicResource);
+        }
+
+        // Scan → Stage で曲が途切れないよう、同じ曲・同じトラックとして続けて流す
+        AudioClip clip = _scanOnlyMusicClip != null ? _scanOnlyMusicClip : ResolveStageAndScanMusic();
         if (clip == null)
         {
             return;
@@ -273,7 +314,7 @@ public class EquippedCdBgmManager : MonoBehaviour
         }
 
         _bgmSource.loop = true;
-        _bgmSource.volume = bgmVolume;
+        ApplyBgmVolume();
         if (!_homePitchControlActive)
         {
             _bgmSource.pitch = 1f;
@@ -333,6 +374,6 @@ public class EquippedCdBgmManager : MonoBehaviour
         _bgmSource.playOnAwake = false;
         _bgmSource.spatialBlend = 0f;
         _bgmSource.loop = true;
-        _bgmSource.volume = bgmVolume;
+        ApplyBgmVolume();
     }
 }

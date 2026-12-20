@@ -1,8 +1,10 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
+[DefaultExecutionOrder(-100)]
 public class ScanSceneManager : MonoBehaviour
 {
     [SerializeField] private Button backToHomeButton;       // ホームへ戻るボタン
@@ -11,6 +13,11 @@ public class ScanSceneManager : MonoBehaviour
     [Header("Stage / Scan BGM")]
     [Tooltip("ScanScene・StageScene、および Stage から開いた OutfitScene で再生する BGM。")]
     [SerializeField] private AudioClip stageAndScanMusic;
+    [Tooltip("Stage / Scan で流す曲。未設定なら Resources/ScanPanel/ScanMusic_Dark を使う。")]
+    [SerializeField] private AudioClip scanOnlyMusic;
+    [Tooltip("スキャン開始の音。未設定なら Resources/ScanPanel/ScanSweepSe を使う。")]
+    [SerializeField] private AudioClip scanSweepClip;
+    [SerializeField] [Range(0f, 1f)] private float scanSweepVolume = 0.9f;
 
     [Header("Scan Wave (match StageScene)")]
     [SerializeField] private StageScanWaveAnimator stageScanWaveAnimator;
@@ -77,6 +84,10 @@ public class ScanSceneManager : MonoBehaviour
     [SerializeField] private float noisesChildMoveDuration = 0.55f;
     [SerializeField] [Range(1f, 6f)] private float noisesEaseOutPower = 3f;
 
+    [Header("NoisesOnMap Placement")]
+    [Tooltip("When enabled, each map marker is placed where its noise appeared on the map (shared with StageScene, changes on reroll).")]
+    [SerializeField] private bool randomizeNoisesOnMapPositions = true;
+
     private bool _isNavigating;
     private bool _scanTriggered;
     private bool _scanClickHandling;
@@ -84,7 +95,16 @@ public class ScanSceneManager : MonoBehaviour
 
     void Awake()
     {
+        // その日最初のスキャンでレア度を抽選し直す（戻る操作での再入場では変えない）。
+        if (!OutGameDailyScanVisit.HasVisitedScanToday() || !StageNoiseRosterState.HasRoster)
+        {
+            StageNoiseRosterState.Reroll();
+        }
+
         OutGameDailyScanVisit.MarkVisitedToday();
+        ApplyNoiseRosterLayout(ResolveNoisesOnMapRevealCount());
+        ApplyScannedNoiseFaces();
+        PlaceNoisesOnMapAtNoiseLocations();
         EnsureStageScanWaveAnimator();
         EnsureScanButtonReference();
         EnsureScanButtonPressFeedback();
@@ -128,6 +148,26 @@ public class ScanSceneManager : MonoBehaviour
         noiseScanFlipRevealAnimator.CardFlipStarted -= PlayNoiseFlipSound;
     }
 
+    // スキャン開始の音（電子音が広がって、データ音とレーダーの「ピッ」）
+    void PlayScanSweepSound()
+    {
+        if (scanSweepClip == null)
+        {
+            scanSweepClip = Resources.Load<AudioClip>("ScanPanel/ScanSweepSe");
+        }
+
+        if (scanSweepClip == null)
+        {
+            return;
+        }
+
+        AudioSource source = gameObject.AddComponent<AudioSource>();
+        source.playOnAwake = false;
+        source.spatialBlend = 0f;
+        source.PlayOneShot(scanSweepClip, Mathf.Clamp01(scanSweepVolume) * GameAudioSettings.SeVolume.CurrentValue);
+        Destroy(source, scanSweepClip.length + 0.1f);
+    }
+
     void PlayNoiseFlipSound()
     {
         if (noiseFlipClip == null)
@@ -150,6 +190,13 @@ public class ScanSceneManager : MonoBehaviour
 
     void RegisterStageScanMusic()
     {
+        // Stage / Scan は世界観に合わせた暗めの曲（元の共通曲 StageAndScanMusic はファイルとして残してある）
+        if (scanOnlyMusic == null)
+        {
+            scanOnlyMusic = Resources.Load<AudioClip>("ScanPanel/ScanMusic_Dark");
+        }
+
+        EquippedCdBgmManager.Instance?.SetScanOnlyMusic(scanOnlyMusic);
         if (stageAndScanMusic == null)
         {
             return;
@@ -173,6 +220,10 @@ public class ScanSceneManager : MonoBehaviour
     void Start()
     {
         StartCoroutine(PlayStageEntrySequence());
+
+        // スキャン結果の帯の声紋を、動く声紋に置き換える（カードより奥）
+        Image band = scanWaveImage != null ? scanWaveImage : GameObject.Find("ScanWave")?.GetComponent<Image>();
+        ScanWaveformGraphic.Attach(band);
 
         backToHomeButton.onClick.AddListener(() =>
             OnButtonClicked(backToHomeButton, () =>
@@ -200,6 +251,7 @@ public class ScanSceneManager : MonoBehaviour
 
         yield return WaitForScanButtonClick();
 
+        PlayScanSweepSound();
         if (stageScanWaveAnimator != null)
         {
             yield return stageScanWaveAnimator.PlayScan();
@@ -483,6 +535,65 @@ public class ScanSceneManager : MonoBehaviour
         if (noisesOnMapEntryAnimator == null)
         {
             noisesOnMapEntryAnimator = noisesRoot.AddComponent<NoisesOnMapEntryAnimator>();
+        }
+    }
+
+    // 翻った後のカードは「？」ではなく、ノイズが六角形の手前に出ている絵にする（ScanCardFaces）
+    static void ApplyScannedNoiseFaces()
+    {
+        GameObject scannedNoisesRoot = GameObject.Find("ScannedNoises");
+        if (scannedNoisesRoot == null)
+        {
+            return;
+        }
+
+        foreach (Transform child in scannedNoisesRoot.transform)
+        {
+            ScanCardFaces.Apply(child.GetComponent<Image>(), child.name);
+        }
+    }
+
+    static void ApplyNoiseRosterLayout(int revealCount)
+    {
+        GameObject unscannedNoisesRoot = GameObject.Find("UnscannedNoises");
+        StageNoiseRosterLayout.Apply(unscannedNoisesRoot != null ? unscannedNoisesRoot.transform : null, revealCount);
+
+        GameObject scannedNoisesRoot = GameObject.Find("ScannedNoises");
+        StageNoiseRosterLayout.Apply(scannedNoisesRoot != null ? scannedNoisesRoot.transform : null, revealCount);
+    }
+
+    void PlaceNoisesOnMapAtNoiseLocations()
+    {
+        if (!randomizeNoisesOnMapPositions)
+        {
+            return;
+        }
+
+        GameObject noisesRoot = GameObject.Find("NoisesOnMap");
+        if (noisesRoot == null)
+        {
+            return;
+        }
+
+        // 各マーカー（リビール順）を、その枠のノイズが地図上で出た場所へ置く。
+        // 場所は StageScene の地図と共通（NoiseMapLocations）。マーカーの絵（子の Noise）がその場所に来るようにする。
+        GameObject mapBright = GameObject.Find("MapBright");
+        RectTransform mapRect = mapBright != null ? mapBright.transform as RectTransform : null;
+        Vector2 mapSize = mapRect != null ? mapRect.rect.size : new Vector2(2256f, 1179f);
+        Vector2 mapCenter = mapRect != null ? mapRect.anchoredPosition : Vector2.zero;
+        int index = 0;
+        foreach (Transform child in noisesRoot.transform)
+        {
+            if (!(child is RectTransform marker))
+            {
+                continue;
+            }
+
+            Transform icon = marker.Find("Noise");
+            Vector2 iconOffset = icon is RectTransform iconRect ? iconRect.anchoredPosition : Vector2.zero;
+            Vector2 uv = NoiseMapLocations.GetUvAt(index++);
+            Vector2 point = mapCenter + new Vector2((uv.x - 0.5f) * mapSize.x, (0.5f - uv.y) * mapSize.y);
+            marker.anchoredPosition = point - iconOffset;
         }
     }
 

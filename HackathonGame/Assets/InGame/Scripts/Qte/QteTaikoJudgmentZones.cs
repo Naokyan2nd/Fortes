@@ -51,7 +51,7 @@ public sealed class QteTaikoJudgmentZones : MonoBehaviour
     }
 
     /// <summary>ノート中心が Good 帯の左端を過ぎた（通過ミス）か。</summary>
-    public bool HasPassedGoodZone(RectTransform noteRect)
+    public bool HasPassedGoodZone(RectTransform noteRect, bool movingRight = false)
     {
         if (noteRect == null || _goodZone == null)
         {
@@ -63,7 +63,7 @@ public sealed class QteTaikoJudgmentZones : MonoBehaviour
             return false;
         }
 
-        return local.x < _goodZone.rect.xMin;
+        return movingRight ? local.x > _goodZone.rect.xMax : local.x < _goodZone.rect.xMin;
     }
 
     /// <summary>帯レイアウトを検証する。</summary>
@@ -110,10 +110,14 @@ public sealed class QteTaikoJudgmentZones : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// ノート中心が帯の水平範囲内か（縦位置は見ない。2 レーン時も同じ帯で判定できるように）。
+    /// </summary>
     private static bool ContainsNoteCenter(RectTransform zone, RectTransform noteRect)
     {
         return TryGetNoteCenterInZoneLocal(zone, noteRect, out Vector2 local)
-            && zone.rect.Contains(local);
+            && local.x >= zone.rect.xMin
+            && local.x <= zone.rect.xMax;
     }
 
     private static bool TryGetNoteCenterInZoneLocal(

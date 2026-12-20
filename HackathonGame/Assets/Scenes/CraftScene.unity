@@ -279,6 +279,26 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CraftSceneManager
   backToHomeButton: {fileID: 1279782673}
+  backToHomeButtonSlideInAnimator: {fileID: 0}
+  backToHomeSlideInOffsetX: 1400
+  backToHomeSlideInDuration: 0.45
+  backToHomeSlideInEaseOutPower: 3
+  toCraftButtonSlideInAnimator: {fileID: 0}
+  topButtonSlideInAnimator: {fileID: 0}
+  bottomButtonSlideInAnimator: {fileID: 0}
+  cdButtonSlideInAnimator: {fileID: 0}
+  rightSideButtonSlideInOffsetX: 1400
+  rightSideButtonSlideInDuration: 0.45
+  rightSideButtonSlideInEaseOutPower: 3
+  superRareRewardRect: {fileID: 0}
+  rareRewardRect: {fileID: 0}
+  normalRewardRect: {fileID: 0}
+  superRareRewardSlideInAnimator: {fileID: 0}
+  rareRewardSlideInAnimator: {fileID: 0}
+  normalRewardSlideInAnimator: {fileID: 0}
+  battleRewardSlideInOffsetX: 1400
+  battleRewardSlideInDuration: 0.45
+  battleRewardSlideInEaseOutPower: 3
   topButton: {fileID: 0}
   bottomButton: {fileID: 0}
   cdButton: {fileID: 0}
@@ -289,12 +309,17 @@ MonoBehaviour:
   cdPanelAfterCrafting: {fileID: 0}
   initialCategory: 1
   toCraftButton: {fileID: 0}
+  toCraftButtonDisabledAlpha: 0.18
   craftConfirmPanel: {fileID: 0}
   craftRefuseButton: {fileID: 0}
   craftConfirmButton: {fileID: 0}
   afterCraftingPanel: {fileID: 0}
   afterCraftEquipButton: {fileID: 0}
   afterCraftContinueButton: {fileID: 0}
+  craftConfirmPanelScaleInAnimator: {fileID: 0}
+  afterCraftingPanelScaleInAnimator: {fileID: 0}
+  craftPanelScaleInDuration: 0.35
+  craftPanelScaleInEaseOutPower: 3
   craftSiblingSpreadOffset: 30
   craftSlotAdsorptionThreshold: 120
   craftFocusAnimDuration: 0.2
@@ -19809,7 +19834,7 @@ MonoBehaviour:
   m_ReferencePixelsPerUnit: 100
   m_ScaleFactor: 1
   m_ReferenceResolution: {x: 2556, y: 1179}
-  m_ScreenMatchMode: 0
+  m_ScreenMatchMode: 1
   m_MatchWidthOrHeight: 0
   m_PhysicalUnit: 3
   m_FallbackScreenDPI: 96

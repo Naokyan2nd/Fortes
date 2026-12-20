@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc5d338b2f3094e54a63c18075cf12dc, type: 3}
+  m_Name: NoiseBookCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::NoiseBookCatalogSO
+  _entries:
+  - _enemy: {fileID: 11400000, guid: 76f97f9d1f3cb2c4ca5bb6ef868d488b, type: 2}
+    _displayName: "\u30DB\u30EF\u30A4\u30C8\u30CE\u30A4\u30BA"
+    _rarity: 0
+    _description: "\u8857\u306E\u3042\u3061\u3053\u3061\u3092\u6F02\u3046\u3001\u3082\u3063\u3068\u3082\u3088\u304F\u898B\u304B\u3051\u308B\u30CE\u30A4\u30BA\u3002\u767D\u3044\u68D8\u3067\u5468\u308A\u306E\u97F3\u3092\u304B\u304D\u4E71\u3059\u3002"
+    _portrait: {fileID: 21300000, guid: 48f042455445b4c8b922e74bbecef597, type: 3}
+  - _enemy: {fileID: 11400000, guid: 9a2473da259614d449690d285d064b0b, type: 2}
+    _displayName: "\u30D6\u30E9\u30C3\u30AF\u30CE\u30A4\u30BA"
+    _rarity: 0
+    _description: "\u591C\u306E\u96D1\u8E0F\u306B\u307E\u304E\u308C\u3066\u73FE\u308C\u308B\u9ED2\u3044\u30CE\u30A4\u30BA\u3002\u6253\u305F\u308C\u5F37\u304F\u3001\u3058\u308F\u3058\u308F\u3068\u97F3\u3092\u8755\u3093\u3067\u3044\u304F\u3002"
+    _portrait: {fileID: 21300000, guid: 648c80b8a5d2f420a85af77d69badc11, type: 3}
+  - _enemy: {fileID: 11400000, guid: bf3d8489afb74bb4aba849c0d9ca336f, type: 2}
+    _displayName: "\u30B0\u30EA\u30FC\u30F3\u30CE\u30A4\u30BA"
+    _rarity: 1
+    _description: "\u30EC\u30A2\u30B9\u30C6\u30FC\u30B8\u306B\u6F5C\u3080\u7DD1\u306E\u30CE\u30A4\u30BA\u3002\u4F53\u529B\u304C\u9AD8\u304F\u3001\u92ED\u3044\u4E00\u6483\u3092\u653E\u3063\u3066\u304F\u308B\u3002"
+    _portrait: {fileID: 21300000, guid: 417398e8ab5f74f00bc90976a6641cf8, type: 3}
+  - _enemy: {fileID: 11400000, guid: bff625af1a27bbe47b9c1a423eb99d77, type: 2}
+    _displayName: "\u30A8\u30EA\u30FC\u30C8\u30CE\u30A4\u30BA"
+    _rarity: 2
+    _description: "\u30B9\u30FC\u30D1\u30FC\u30EC\u30A2\u30B9\u30C6\u30FC\u30B8\u306E\u5965\u306B\u541B\u81E8\u3059\u308B\u6975\u5F69\u8272\u306E\u30CE\u30A4\u30BA\u3002\u5F37\u70C8\u306A\u653B\u6483\u306B\u8981\u6CE8\u610F\u3002"
+    _portrait: {fileID: 21300000, guid: 3cf7a1ae289934d68b2c381fd889b711, type: 3}

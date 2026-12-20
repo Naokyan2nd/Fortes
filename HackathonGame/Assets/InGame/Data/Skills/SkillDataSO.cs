@@ -33,8 +33,31 @@ public sealed class SkillDataSO : ScriptableObject
     private int _healPower;
 
     [SerializeField]
+    [Min(0f)]
+    [Tooltip("攻撃スキルのダメージ倍率（レベル＋装備の攻撃力 × QTE 倍率 × この値）。")]
+    private float _damageMultiplier = 1f;
+
+    [SerializeField]
+    [Min(0)]
+    [Tooltip("使用後、この回数分のプレイヤーターンは選択できない（0 = 制限なし）。")]
+    private int _cooldownTurns;
+
+    [SerializeField]
+    [Tooltip("攻撃スキルを常に敵全体へ当てる（ターゲット選択なし）。")]
+    private bool _hitsAllTargets;
+
+    [SerializeField]
+    [Min(0)]
+    [Tooltip("使用に必要なチャージ回数。チャージを持たない他スキル（攻撃・回復）を使うたびに 1 たまり、使用でリセット（0 = 常に使用可）。")]
+    private int _chargeActionsRequired;
+
+    [SerializeField]
     [Tooltip("QTE ジングルバリアント（合成クリップ・スクロール・オフセット・タイミングのセット）。QTE 開始時にランダム抽選。")]
     private SkillQteJingleVariant[] _qteVariants;
+
+    [SerializeField]
+    [Tooltip("CD ごとの QTE ジングルバリアント。装備中の CD に一致するセットがあればそれを使い、無ければ上の既定バリアントを使う。")]
+    private SkillCdQteVariantSet[] _cdQteVariantSets;
 
     [SerializeField, HideInInspector, FormerlySerializedAs("_jingleClip")]
     private AudioClip _legacyJingleClip;
@@ -58,6 +81,9 @@ public sealed class SkillDataSO : ScriptableObject
     [System.NonSerialized]
     private int _lastPickedVariantIndex = -1;
 
+    [System.NonSerialized]
+    private SkillQteJingleVariant[] _lastPickedVariantPool;
+
     /// <summary>スキルID。</summary>
     public string SkillId => _skillId;
 
@@ -70,33 +96,92 @@ public sealed class SkillDataSO : ScriptableObject
     /// <summary>回復力（回復）。</summary>
     public int HealPower => _healPower;
 
+    public float DamageMultiplier => _damageMultiplier;
+
+    public int CooldownTurns => _cooldownTurns;
+
+    public bool HitsAllTargets => _hitsAllTargets;
+
+    public int ChargeActionsRequired => _chargeActionsRequired;
+
+    /// <summary>単体ターゲットを選ぶ攻撃スキルか（全体攻撃スキルは false）。</summary>
+    public bool IsTargetedAttack => _category == SkillCategory.Attack && !_hitsAllTargets;
+
     /// <summary>QTE ジングルバリアント配列。</summary>
     public IReadOnlyList<SkillQteJingleVariant> QteVariants => _qteVariants;
 
     /// <summary>攻撃の Trail（直進）設定。</summary>
     public PlayerAttackTrailSettings AttackTrailSettings => _attackTrailSettings;
 
-    /// <summary>QTE バリアント抽選履歴をリセットする（戦闘開始時など）。</summary>
+    /// <summary>
+    /// 戦闘開始時に呼ばれる。残響のように 1 戦闘で 1 回しか使わないこともあるスキルで、毎回同じ譜面が続かないよう、
+    /// 直前に選んだバリアントは戦闘をまたいで覚えておく（ここでは消さない）。
+    /// </summary>
     public void ResetQteVariantHistory()
     {
-        _lastPickedVariantIndex = -1;
     }
 
     /// <summary>
-    /// 有効な QTE ジングルバリアントを抽選する。2件以上ある場合は直前に選んだ index を除外する。
+    /// 指定 CD で使うバリアント配列を返す。CD 用セットに有効なバリアントが無ければ既定バリアント。
     /// </summary>
-    public bool TryPickQteVariant(out SkillQteJingleVariant variant)
+    public SkillQteJingleVariant[] ResolveQteVariantsForCd(string cdStableId)
     {
-        variant = null;
-        if (_qteVariants == null || _qteVariants.Length == 0)
+        if (_cdQteVariantSets != null)
+        {
+            for (int i = 0; i < _cdQteVariantSets.Length; i++)
+            {
+                SkillCdQteVariantSet set = _cdQteVariantSets[i];
+                if (set != null && set.Matches(cdStableId) && HasValidVariant(set.QteVariants))
+                {
+                    return set.QteVariants;
+                }
+            }
+        }
+
+        return _qteVariants;
+    }
+
+    private static bool HasValidVariant(SkillQteJingleVariant[] variants)
+    {
+        if (variants == null)
         {
             return false;
         }
 
-        var validIndices = new List<int>(_qteVariants.Length);
-        for (int i = 0; i < _qteVariants.Length; i++)
+        for (int i = 0; i < variants.Length; i++)
         {
-            SkillQteJingleVariant candidate = _qteVariants[i];
+            if (variants[i] != null && variants[i].IsValid)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 装備中 CD に応じた有効な QTE ジングルバリアントを抽選する。2件以上ある場合は直前に選んだ index を除外する。
+    /// </summary>
+    public bool TryPickQteVariant(out SkillQteJingleVariant variant)
+    {
+        variant = null;
+        SkillQteJingleVariant[] variants = ResolveQteVariantsForCd(EquippedCdResolver.GetEquippedCdId());
+        if (variants == null || variants.Length == 0)
+        {
+            return false;
+        }
+
+        // CD を付け替えたら別の配列になるので、直前 index の除外は引き継がない。
+        if (!ReferenceEquals(variants, _lastPickedVariantPool))
+        {
+            _lastPickedVariantPool = variants;
+            _lastPickedVariantIndex = -1;
+        }
+
+        var validIndices = new List<int>(variants.Length);
+        for (int i = 0; i < variants.Length; i++)
+        {
+            SkillQteJingleVariant candidate = variants[i];
             if (candidate != null && candidate.IsValid)
             {
                 validIndices.Add(i);
@@ -112,7 +197,7 @@ public sealed class SkillDataSO : ScriptableObject
         {
             int onlyIndex = validIndices[0];
             _lastPickedVariantIndex = onlyIndex;
-            variant = _qteVariants[onlyIndex];
+            variant = variants[onlyIndex];
             return true;
         }
 
@@ -133,7 +218,7 @@ public sealed class SkillDataSO : ScriptableObject
 
         int pickedIndex = pool[Random.Range(0, pool.Count)];
         _lastPickedVariantIndex = pickedIndex;
-        variant = _qteVariants[pickedIndex];
+        variant = variants[pickedIndex];
         return variant != null;
     }
 

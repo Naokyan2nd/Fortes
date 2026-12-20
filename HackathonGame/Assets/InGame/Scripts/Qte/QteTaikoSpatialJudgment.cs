@@ -76,7 +76,10 @@ public static class QteTaikoSpatialJudgment
         return TrySelectLeftmost(notes, playViewportXMin, playViewportXMax, out selected);
     }
 
-    /// <summary>未解決ノートのうち最も左（X 最小）を返す（画面内のみ）。</summary>
+    /// <summary>
+    /// 未解決ノートのうち最も進んでいる（最も早くスポーンした）ものを返す（画面内のみ）。
+    /// 全ノートが同じ速度なので、流れる向きに関係なく判定ラインに最も近い側になる。
+    /// </summary>
     public static bool TrySelectLeftmost(
         IReadOnlyList<NoteHandle> notes,
         float playViewportXMin,
@@ -85,7 +88,7 @@ public static class QteTaikoSpatialJudgment
     {
         selected = default;
         bool found = false;
-        float minX = float.MaxValue;
+        float earliestSpawn = float.MaxValue;
 
         for (int i = 0; i < notes.Count; i++)
         {
@@ -100,10 +103,10 @@ public static class QteTaikoSpatialJudgment
             {
                 continue;
             }
-            if (!found || x < minX - 1e-5f
-                || (Mathf.Abs(x - minX) < 1e-5f && note.Index < selected.Index))
+            if (!found || note.SpawnSec < earliestSpawn - 1e-5f
+                || (Mathf.Abs(note.SpawnSec - earliestSpawn) < 1e-5f && note.Index < selected.Index))
             {
-                minX = x;
+                earliestSpawn = note.SpawnSec;
                 selected = note;
                 found = true;
             }

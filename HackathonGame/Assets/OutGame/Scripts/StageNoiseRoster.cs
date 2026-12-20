@@ -1,8 +1,8 @@
 using UnityEngine;
 
 /// <summary>
-/// Stage の Noises リストは常に 1×SuperRare + 1×Rare + 10×Normal（最大 12）。
-/// 距離による解放は上から順（SR→Rare→Normal…）で、撃破した個体だけ非表示にする。
+/// Stage の Noises リストは最大 12 枠。各枠のレア度は StageNoiseRosterState がスキャン時に抽選する。
+/// 距離による解放はロスター順（上から順）で、撃破した個体だけ非表示にする。
 /// </summary>
 public static class StageNoiseRoster
 {
@@ -19,6 +19,12 @@ public static class StageNoiseRoster
 
     public static int GetRequiredRevealCount(string childName, int hierarchyIndex)
     {
+        int rosterIndex = StageNoiseRosterState.IndexOf(childName);
+        if (rosterIndex >= 0)
+        {
+            return rosterIndex + 1;
+        }
+
         string statusKey = StageStatusFocusSync.ResolveStatusKeyFromNoiseName(childName);
         if (statusKey == "SuperRare")
         {

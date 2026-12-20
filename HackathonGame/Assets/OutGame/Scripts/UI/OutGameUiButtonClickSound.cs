@@ -43,7 +43,7 @@ public static class OutGameUiButtonClickSound
             return;
         }
 
-        float scale = Mathf.Clamp01(s_volume * Mathf.Max(0f, volumeScale));
+        float scale = Mathf.Clamp01(s_volume * Mathf.Max(0f, volumeScale) * GameAudioSettings.SeVolume.CurrentValue);
         if (scale <= 0f)
         {
             return;

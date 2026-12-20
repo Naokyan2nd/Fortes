@@ -1,4 +1,5 @@
 using System.Collections;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -6,6 +7,7 @@ using TMPro;
 public class TitleSceneManager : MonoBehaviour
 {
     public const string DefaultOpeningBgmPath = "Assets/OutGame/Audio/opening_bgm.wav";
+    const string DefaultStartTransitionSeResource = "TitleLinkStartSe";
     const int IntroStepCount = 5;
 
     [Header("UI")]
@@ -25,6 +27,8 @@ public class TitleSceneManager : MonoBehaviour
     [SerializeField] private float introStepRevealDuration = 0.55f;
     [Tooltip("出現時に下から浮き上がる距離（px）。")]
     [SerializeField] private float introStepFloatUpOffset = 36f;
+    [Tooltip("初回プロローグ（レコとの出会い）。設定されていれば Panel 1〜5 の代わりに再生する。")]
+    [SerializeField] private PrologueCutsceneView prologue;
 
     [Header("Opening BGM")]
     [Tooltip("Assign Assets/OutGame/Audio/opening_bgm.wav (loops while on Title).")]
@@ -37,11 +41,30 @@ public class TitleSceneManager : MonoBehaviour
     [SerializeField] [Range(0f, 1f)] private float breathMinAlpha = 0.2f;
     [SerializeField] [Range(0f, 1f)] private float breathMaxAlpha = 1f;
 
+    [Header("Live Title")]
+    [Tooltip("GameTitle の一枚絵を、動くキャラ・背景・ロゴ（Resources/TitleCharacterLive, TitleScreen）に置き換える。")]
+    [SerializeField] private bool enableLiveTitle = true;
+    [SerializeField] private Sprite normalBackgroundSprite;
+    [Tooltip("数秒ごとに切り替わるエラー演出の背景。")]
+    [SerializeField] private Sprite errorBackgroundSprite;
+    [Tooltip("ゲーム開始タップ時のフルスクリーン演出。")]
+    [SerializeField] private bool playStartTransition = true;
+    [Tooltip("待機中にレコがノイズに追いかけられる演出を出す。")]
+    [SerializeField] private bool enableChaseGag = true;
+    [Tooltip("開始演出（LINK START）の SE。未設定なら Resources/TitleLinkStartSe を使用。")]
+    [SerializeField] private AudioClip startTransitionSe;
+    [SerializeField] [Range(0f, 1f)] private float startTransitionSeVolume = 1f;
+
+    TitleLiveScreen _liveTitle;
+    TitleChaseGag _chaseGag;
+    bool _loadingNextScene;
+
     AudioSource _openingBgmSource;
     Coroutine _blinkCoroutine;
     Coroutine _introStepRevealCoroutine;
     Vector2[] _introStepBasePositions;
     bool _firstPlayIntroActive;
+    bool _prologueActive;
     int _currentIntroStep = 1;
 
     void Awake()
@@ -51,6 +74,7 @@ public class TitleSceneManager : MonoBehaviour
         SetupFirstPlayIntroState();
 
         EnsureOpeningBgmReference();
+        EnsureStartTransitionSeLoaded();
         if (playOpeningBgmOnStart)
         {
             PlayOpeningBgm();
@@ -59,12 +83,17 @@ public class TitleSceneManager : MonoBehaviour
 
     void Start()
     {
+        EnsureLiveTitle();
         StartBreathingAnimation();
+        if (_prologueActive)
+        {
+            PlayPrologueAsync().Forget();
+        }
     }
 
     void Update()
     {
-        if (!TryGetScreenTapBegan(out _))
+        if (_loadingNextScene || _prologueActive || !TryGetScreenTapBegan(out _))
         {
             return;
         }
@@ -129,7 +158,100 @@ public class TitleSceneManager : MonoBehaviour
         }
     }
 
+    void EnsureLiveTitle()
+    {
+        if (!enableLiveTitle || _firstPlayIntroActive || _liveTitle != null
+            || gameTitle == null || !gameTitle.activeInHierarchy)
+        {
+            return;
+        }
+
+        Image flatTitle = gameTitle.GetComponent<Image>();
+        TitleLiveScreen live = gameObject.AddComponent<TitleLiveScreen>();
+        if (!live.Build(gameTitle.transform as RectTransform, normalBackgroundSprite, errorBackgroundSprite))
+        {
+            Destroy(live);
+            return;
+        }
+
+        _liveTitle = live;
+        if (flatTitle != null)
+        {
+            flatTitle.enabled = false;
+        }
+
+        // 待機中にときどき、レコがノイズに追いかけられて画面を横切る（背景の手前・主人公の後ろを走る）
+        if (enableChaseGag && live.TryGetBehindCharacterSlot(out RectTransform chaseParent, out int chaseIndex))
+        {
+            _chaseGag = gameObject.AddComponent<TitleChaseGag>();
+            // 赤いエラー画面のときは、主人公と同じようにレコとノイズも赤く染める
+            _chaseGag.Begin(chaseParent, chaseIndex, live.ErrorTintMaterial);
+        }
+    }
+
     void LoadNextScene()
+    {
+        if (_loadingNextScene)
+        {
+            return;
+        }
+
+        _loadingNextScene = true;
+        if (!playStartTransition)
+        {
+            LoadNextSceneNow();
+            return;
+        }
+
+        if (_liveTitle != null)
+        {
+            _liveTitle.PlayStartGlitch();
+        }
+
+        _chaseGag?.Stop();
+
+        PlayStartTransitionSe();
+        CyberStartTransition.Play(LoadNextSceneNow);
+    }
+
+    /// <summary>
+    /// 開始演出の SE を鳴らす。演出終了と同時にシーンが切り替わるため、
+    /// 余韻が途切れないよう DontDestroyOnLoad の使い捨てオブジェクトで再生する。
+    /// </summary>
+    void PlayStartTransitionSe()
+    {
+        EnsureStartTransitionSeLoaded();
+        if (startTransitionSe == null)
+        {
+            Debug.LogWarning($"[TitleSceneManager] 開始演出 SE が見つかりません: Resources/{DefaultStartTransitionSeResource}", this);
+            return;
+        }
+
+        GameObject seObject = new GameObject("TitleStartTransitionSe");
+        DontDestroyOnLoad(seObject);
+        AudioSource source = seObject.AddComponent<AudioSource>();
+        source.playOnAwake = false;
+        source.spatialBlend = 0f;
+        source.ignoreListenerPause = true;
+        source.PlayOneShot(startTransitionSe, startTransitionSeVolume * GameAudioSettings.SeVolume.CurrentValue);
+        Destroy(seObject, startTransitionSe.length + 0.1f);
+    }
+
+    /// <summary>タップ時の読み込み待ちで SE が演出より遅れないよう、事前に音声データを読み込んでおく。</summary>
+    void EnsureStartTransitionSeLoaded()
+    {
+        if (startTransitionSe == null)
+        {
+            startTransitionSe = Resources.Load<AudioClip>(DefaultStartTransitionSeResource);
+        }
+
+        if (startTransitionSe != null && startTransitionSe.loadState == AudioDataLoadState.Unloaded)
+        {
+            startTransitionSe.LoadAudioData();
+        }
+    }
+
+    void LoadNextSceneNow()
     {
         if (SceneTransferManager.Instance == null)
         {
@@ -228,6 +350,23 @@ public class TitleSceneManager : MonoBehaviour
 
     void SetupFirstPlayIntroState()
     {
+        if (prologue == null)
+        {
+            prologue = FindFirstObjectByType<PrologueCutsceneView>(FindObjectsInactive.Include);
+        }
+
+        if (!BattleTutorialProgress.IsCompleted && prologue != null)
+        {
+            // プロローグ再生中はタイトル・旧イントロ・タップ促しを出さない
+            _firstPlayIntroActive = true;
+            _prologueActive = true;
+            SetGameObjectActive(firstPlayPanel, false);
+            SetGameObjectActive(gameTitle, false);
+            SetGraphicObjectActive(blinkingTapToStartGraphic, false);
+            SetGraphicObjectActive(firstPlayBlinkingTapGraphic, false);
+            return;
+        }
+
         _firstPlayIntroActive = !BattleTutorialProgress.IsCompleted
             && firstPlayPanel != null
             && HasValidIntroSteps();
@@ -377,6 +516,14 @@ public class TitleSceneManager : MonoBehaviour
         }
 
         return rect.anchoredPosition;
+    }
+
+    async UniTaskVoid PlayPrologueAsync()
+    {
+        await prologue.PlayAsync(_openingBgmSource, destroyCancellationToken);
+        _prologueActive = false;
+        CompleteFirstPlayIntro();
+        LoadNextScene();
     }
 
     void CompleteFirstPlayIntro()

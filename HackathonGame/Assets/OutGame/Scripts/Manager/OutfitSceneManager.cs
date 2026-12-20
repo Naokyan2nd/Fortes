@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -66,6 +67,9 @@ public class OutfitSceneManager : MonoBehaviour
     [SerializeField] private bool animateCharacterFadeIn = true;
     [SerializeField] private float characterFadeInDuration = 1.2f;
     [SerializeField] private float characterFadeInStartDelay = 0.2f;
+    [SerializeField] private bool enableCharacterLiveRig = true;
+    [SerializeField] private bool enableCharacterTapReaction = true;
+    [SerializeField] private bool enableTapEffect = true;
 
     [Header("Outfit / Clothe view")]
     [SerializeField] private Vector2 outfitCharacterVariantAnchoredPosition = new(-380f, -35f);
@@ -181,6 +185,7 @@ public class OutfitSceneManager : MonoBehaviour
         RefreshStatusAndEquipmentDisplays();
         ApplyOutfitAlbumVisual();
         RefreshCharacterAppearance();
+        EnsureTapEffect();
         PrepareCharacterForFadeIn();
         RefreshClotheItemSelectionVisuals();
     }
@@ -208,6 +213,13 @@ public class OutfitSceneManager : MonoBehaviour
 
     void Start()
     {
+        // 背景の声紋を BGM に合わせて動かす（Scan 画面と同じく、声紋を消した背景＋動く点に差し替える）
+        OutfitWaveformGraphic waveform = OutfitWaveformGraphic.AttachToOutfitBackground();
+        // 背景（声紋のすぐ手前）で、ときどきレコが上から漂い下りてきて、主人公がそれを目で追う
+        if (waveform != null)
+        {
+            OutfitRecoVisitor.Create(waveform.transform);
+        }
         BindNavigationButtons();
         BindItemPanelButtons();
         BindClotheCategoryButtons();
@@ -311,6 +323,82 @@ public class OutfitSceneManager : MonoBehaviour
 
         OutfitItemVisualHelper.ApplyHomeCharacterVariant(characterRoot);
         characterImage = null;
+        EnsureCharacterLiveRigs(characterRoot);
+        EnsureCharacterTapReaction(characterRoot);
+    }
+
+    void EnsureCharacterLiveRigs(Transform root)
+    {
+        for (int i = 0; i < root.childCount; i++)
+        {
+            Transform variant = root.GetChild(i);
+            if (variant.GetComponent<Image>() == null)
+            {
+                continue;
+            }
+
+            HomeCharacterLiveRig rig = variant.GetComponent<HomeCharacterLiveRig>();
+            if (!enableCharacterLiveRig)
+            {
+                if (rig != null)
+                {
+                    rig.enabled = false;
+                }
+
+                continue;
+            }
+
+            if (rig == null)
+            {
+                variant.gameObject.AddComponent<HomeCharacterLiveRig>();
+            }
+            else if (!rig.enabled)
+            {
+                rig.enabled = true;
+            }
+        }
+    }
+
+    void EnsureCharacterTapReaction(Transform root)
+    {
+        HomeCharacterTapReaction reaction = root.GetComponent<HomeCharacterTapReaction>();
+        if (!enableCharacterTapReaction)
+        {
+            if (reaction != null)
+            {
+                reaction.enabled = false;
+            }
+
+            return;
+        }
+
+        try
+        {
+            if (reaction == null)
+            {
+                reaction = root.gameObject.AddComponent<HomeCharacterTapReaction>();
+            }
+
+            reaction.OnOutfitVariantChanged();
+        }
+        catch (Exception e)
+        {
+            Debug.LogException(e, root);
+        }
+    }
+
+    void EnsureTapEffect()
+    {
+        HomeTapEffect effect = GetComponent<HomeTapEffect>();
+        if (effect == null && enableTapEffect)
+        {
+            effect = gameObject.AddComponent<HomeTapEffect>();
+        }
+
+        if (effect != null)
+        {
+            effect.enabled = enableTapEffect;
+        }
     }
 
     void ApplyOutfitAlbumVisual(ItemData cdItemOverride = null)
@@ -870,10 +958,61 @@ public class OutfitSceneManager : MonoBehaviour
         }
 
         ItemType itemType = ClotheCategoryToItemType(_activeClotheCategory);
+        ItemData pendingItem = GetPendingClotheItem(itemType);
         OutfitItemVisualHelper.ApplyClotheStatusForItemType(
             _clotheStatusRoot,
             itemType,
-            GetPendingClotheItem(itemType));
+            pendingItem);
+
+        string statusChildName = OutfitItemVisualHelper.GetClotheStatusChildName(itemType, pendingItem);
+        Transform statusChild = string.IsNullOrEmpty(statusChildName)
+            ? null
+            : _clotheStatusRoot.Find(statusChildName);
+        FillClotheStatusValues(statusChild, itemType, pendingItem);
+    }
+
+    /// <summary>
+    /// ClotheStatus の数値を埋める。
+    /// Plus*Points: アイテム単体のボーナス / *Points: 現在の装備での合計 / Plus*PointsBig: このアイテムに変えた時の増減。
+    /// </summary>
+    static void FillClotheStatusValues(Transform statusRoot, ItemType itemType, ItemData item)
+    {
+        if (statusRoot == null)
+        {
+            return;
+        }
+
+        PlayerCombatStats current = PlayerCombatStatsResolver.ResolveCurrent();
+        ItemData equipped = OutfitLoadoutManager.Instance != null
+            ? OutfitLoadoutManager.Instance.GetSelected(itemType)
+            : null;
+
+        int itemHp = PlayerCombatStatsResolver.GetItemMaxHpBonus(item);
+        int itemAttack = PlayerCombatStatsResolver.GetItemAttackBonus(item);
+        int hpDelta = itemHp - PlayerCombatStatsResolver.GetItemMaxHpBonus(equipped);
+        int attackDelta = itemAttack - PlayerCombatStatsResolver.GetItemAttackBonus(equipped);
+
+        SetClotheStatusText(statusRoot, "PlusHealthPoints", FormatSignedStat(itemHp));
+        SetClotheStatusText(statusRoot, "HealthPoints", current.MaxHp.ToString());
+        SetClotheStatusText(statusRoot, "PlusHealthPointsBig", FormatSignedStat(hpDelta));
+        SetClotheStatusText(statusRoot, "PlusAttackPoints", FormatSignedStat(itemAttack));
+        SetClotheStatusText(statusRoot, "AttackPoints", current.Attack.ToString());
+        SetClotheStatusText(statusRoot, "PlusAttackPointsBig", FormatSignedStat(attackDelta));
+    }
+
+    static void SetClotheStatusText(Transform statusRoot, string objectName, string value)
+    {
+        Transform target = FindNamedTransformUnder(statusRoot, objectName);
+        TMP_Text text = target != null ? target.GetComponent<TMP_Text>() : null;
+        if (text != null)
+        {
+            text.text = value;
+        }
+    }
+
+    static string FormatSignedStat(int value)
+    {
+        return value < 0 ? $"- {-value}" : $"+ {value}";
     }
 
     static ItemType ClotheCategoryToItemType(ClotheCategoryType category)

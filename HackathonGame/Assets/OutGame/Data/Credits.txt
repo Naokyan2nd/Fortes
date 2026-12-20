@@ -1,0 +1,13 @@
+<size=120%><b>制作</b></size>
+2026 Reazon New Grad Hackathon Group G
+
+
+<size=120%><b>キャラクターボイス</b></size>
+VOICEVOX:冥鳴ひまり
+
+
+<size=120%><b>地図データ</b></size>
+© OpenStreetMap contributors
+
+
+Made with Unity

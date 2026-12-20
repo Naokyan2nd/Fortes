@@ -133,7 +133,14 @@ public class StageNoiseSlotFocus : MonoBehaviour
     {
         EnsureReferences();
         CacheSlotReference();
+        // フォーカス中（拡大済み・アニメ途中）のまま Rest を取り直すと拡大状態が Rest になり戻らなくなる。
+        StopFocusAnimation(applyCurrentFocusTargets: false);
         CaptureLayoutRestFromScene();
+
+        if (_focusedChild != null && _focusedChild.gameObject.activeInHierarchy)
+        {
+            ApplyFocusVisualsInstant(_focusedChild);
+        }
     }
 
     public void RestoreFocusedChildByName(string noiseChildName)
@@ -221,8 +228,30 @@ public class StageNoiseSlotFocus : MonoBehaviour
     {
         EnsureReferences();
         CacheSlotReference();
+        AttachHologramToNoiseItems();
         RebuildChildStates();
         SubscribeInteractionEvents();
+    }
+
+    /// <summary>
+    /// 一覧の項目（帯とアイコン）は Button ではないので、全息影像の層をここで付ける。
+    /// 明るさの記録より先に付け、暗くするときに層も一緒に暗くなるようにする。
+    /// </summary>
+    void AttachHologramToNoiseItems()
+    {
+        if (noisesRoot == null)
+        {
+            return;
+        }
+
+        Image[] images = noisesRoot.GetComponentsInChildren<Image>(true);
+        for (int i = 0; i < images.Length; i++)
+        {
+            if (images[i].transform != noisesRoot)
+            {
+                UIHologramButton.TryAttach(images[i]);
+            }
+        }
     }
 
     void OnDisable()
@@ -1200,10 +1229,17 @@ public class StageNoiseSlotFocus : MonoBehaviour
                 continue;
             }
 
+            // 既にキャッシュ済みなら Rest スケールは保持する（レイアウト詰めは位置だけを変え、
+            // 現在のスケールはフォーカス拡大中の値かもしれない）。
+            bool wasCached = _states.ContainsKey(childRect);
             EnsureStateCached(childRect);
             SlotVisualState state = _states[childRect];
             state.RestAnchoredPosition = childRect.anchoredPosition;
-            state.RestLocalScale = childRect.localScale;
+            if (!wasCached)
+            {
+                state.RestLocalScale = childRect.localScale;
+            }
+
             state.InSlot = false;
             state.IsSiblingSpreadAdjusted = false;
             _states[childRect] = state;

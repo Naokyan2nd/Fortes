@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e7a454ee562945241b787a187d967280, type: 3}
+  m_Name: TutorialStep_Hadou
+  m_EditorClassIdentifier: Assembly-CSharp::BattleTutorialStepSO
+  _stepId: hadou_intro
+  _moment: 3
+  _title: "\u3010\u6B8B\u97FF\uFF1A\u5168\u4F53\u653B\u6483\u30682\u30EC\u30FC\u30F3\u3011"
+  _body: "\u6B8B\u97FF\u306F\u6575\u5168\u4F53\u3092\u653B\u6483\u3059\u308B\u30B9\u30AD\u30EB\u3002\u653B\u6483\u304B\u56DE\u5FA9\u30922\u56DE\u884C\u3046\u3068\u30C1\u30E3\u30FC\u30B8\u3055\u308C\u307E\u3059\u3002\n\u77E2\u5370\u3064\u304D\u306E\u30CE\u30FC\u30C4\u306F\u62BC\u3057\u3066\u305D\u306E\u307E\u307E\u6255\u3044\u3001\u5E2F\u306E\u5148\u306B\u77E2\u5370\u304C\u3042\u308C\u3070\u62BC\u3057\u7D9A\u3051\u3066\u6700\u5F8C\u306B\u6255\u3044\u307E\u3059\u3002"
+  _illustrationKind: 0
+  _loopVideo: {fileID: 0}
+  _dialogue:
+  - _speaker: 0
+    _expression: 1
+    _text: "\u6B8B\u97FF\u30DC\u30BF\u30F3\u304C\u5149\u3063\u3066\u308B\uFF01 \u653B\u6483\u304B\u56DE\u5FA9\u30922\u56DE\u3059\u308B\u3068\u3001\u3053\u3046\u3057\u3066\u30C1\u30E3\u30FC\u30B8\u3055\u308C\u308B\u3093\u3060\u3002"
+    _illustration: {fileID: 21300000, guid: f007aad3def354cf8a0c564b5859aff0, type: 3}
+  - _speaker: 0
+    _expression: 0
+    _text: "\u6B8B\u97FF\u306F\u6575\u5168\u4F53\u3092\u653B\u6483\u3059\u308B\u30B9\u30AD\u30EB\u3002\u30CE\u30FC\u30C4\u306E\u7A2E\u985E\u304C\u5897\u3048\u308B\u304B\u3089\u899A\u3048\u3066\u306D\u3002"
+    _illustration: {fileID: 21300000, guid: f007aad3def354cf8a0c564b5859aff0, type: 3}
+  - _speaker: 0
+    _expression: 4
+    _text: "\u4E0A\u306B\u77E2\u5370\u304C\u3064\u3044\u305F\u30CE\u30FC\u30C4\u306F\u3001\u62BC\u3057\u305F\u3089\u305D\u306E\u307E\u307E\u6307\u3092\u6255\u3063\u3066\uFF01"
+    _illustration: {fileID: 21300000, guid: fdffccebf3eb24fd3884e7eb8cd27dc1, type: 3}
+  - _speaker: 0
+    _expression: 0
+    _text: "\u5E2F\u306E\u5148\u306B\u77E2\u5370\u304C\u3042\u308B\u30CE\u30FC\u30C4\u306F\u3001\u62BC\u3057\u7D9A\u3051\u3066\u3001\u6700\u5F8C\u306B\u6255\u3046\u3093\u3060\u3002"
+    _illustration: {fileID: 21300000, guid: 8a1065221a32d4286b3c80bd4281c1eb, type: 3}
+  - _speaker: 1
+    _expression: 0
+    _text: "\u2026\u2026\u6307\u4E00\u672C\u3067\u3001\u5341\u5206\u3002"
+    _illustration: {fileID: 0}

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
@@ -101,6 +102,21 @@ public sealed class EnemyView : MonoBehaviour, IPointerDownHandler
     [Min(0f)]
     private float _attackTrailDestroyDelay = 0.15f;
 
+    [Header("Defeat")]
+    [SerializeField]
+    [Min(0f)]
+    private float _defeatPopDuration = 0.08f;
+
+    [SerializeField]
+    private float _defeatPopScale = 1.12f;
+
+    [SerializeField]
+    [Min(0f)]
+    private float _defeatFadeDuration = 0.45f;
+
+    [SerializeField]
+    private float _defeatSinkDistance = 0.3f;
+
     [Header("Sprite glitch desync")]
     [SerializeField]
     [Tooltip("スロットごとに _GlitchPahse へ加算する時間オフセット。")]
@@ -112,6 +128,7 @@ public sealed class EnemyView : MonoBehaviour, IPointerDownHandler
     private MaterialPropertyBlock _materialPropertyBlock;
     private GameObject _activeAttackTrailInstance;
     private SpriteRenderer _displaySpriteRenderer;
+    private bool _staticSprite;
     private IDisposable _selectionSubscription;
     private readonly Subject<int> _tapped = new Subject<int>();
 
@@ -206,13 +223,18 @@ public sealed class EnemyView : MonoBehaviour, IPointerDownHandler
             return;
         }
 
+        EnemyDataSO data = model.Data;
+        if (data != null && data.Sprite != null && data.StaticSpriteHeight > 0f)
+        {
+            UseStaticSprite(data.Sprite, data.StaticSpriteHeight);
+        }
+
         ResolveCharacterAnimator();
         EnsureCharacterVisualBindings();
         RefreshAnimatorPlayback();
 
-        EnemyDataSO data = model.Data;
         gameObject.SetActive(true);
-        if (data != null && data.Sprite != null && !HasAnimator)
+        if (data != null && data.Sprite != null && !HasAnimator && !_staticSprite)
         {
             _spriteRenderer.sprite = data.Sprite;
         }
@@ -257,6 +279,68 @@ public sealed class EnemyView : MonoBehaviour, IPointerDownHandler
     }
 
     /// <summary>
+    /// 撃破演出（ポーズ停止 → 一瞬膨らむ → 沈みながらフェード）後に自身を Destroy する。
+    /// </summary>
+    public void PlayDefeatAndDestroy()
+    {
+        KillVisualTweens();
+        DestroyActiveAttackTrailImmediate();
+        ClearSelectionBind();
+
+        if (_targetMarker != null)
+        {
+            _targetMarker.SetActive(false);
+        }
+
+        if (_hpSliderBinder != null)
+        {
+            _hpSliderBinder.Unbind();
+            if (_hpSliderBinder.transform.IsChildOf(transform))
+            {
+                _hpSliderBinder.gameObject.SetActive(false);
+            }
+        }
+
+        BoxCollider2D boxCollider2D = GetComponent<BoxCollider2D>();
+        if (boxCollider2D != null)
+        {
+            boxCollider2D.enabled = false;
+        }
+
+        if (_animator != null)
+        {
+            _animator.speed = 0f;
+        }
+
+        Vector3 baseScale = transform.localScale;
+        Sequence defeat = DOTween.Sequence().SetLink(gameObject);
+        defeat.Append(transform.DOScale(baseScale * _defeatPopScale, _defeatPopDuration).SetEase(Ease.OutQuad));
+        defeat.Append(transform.DOScale(baseScale * 0.85f, _defeatFadeDuration).SetEase(Ease.InQuad));
+        defeat.Join(transform.DOLocalMoveY(transform.localPosition.y - _defeatSinkDistance, _defeatFadeDuration)
+            .SetEase(Ease.InQuad));
+
+        SpriteRenderer[] renderers = ResolveGlitchSpriteRenderers();
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            SpriteRenderer target = renderers[i];
+            if (target == null)
+            {
+                continue;
+            }
+
+            Color startColor = target.color;
+            defeat.Join(DOTween.To(
+                    () => target.color.a,
+                    alpha => target.color = new Color(startColor.r, startColor.g, startColor.b, alpha),
+                    0f,
+                    _defeatFadeDuration)
+                .SetEase(Ease.InQuad));
+        }
+
+        defeat.OnComplete(() => Destroy(gameObject));
+    }
+
+    /// <summary>
     /// ターン開始時の近づき（Y方向に複数回ジャンプ）→ 攻撃モーション（isAttacking）→ Trail 遅延まで。
     /// </summary>
     public async UniTask PlayAttackFxAsync(CancellationToken token)
@@ -280,6 +364,17 @@ public sealed class EnemyView : MonoBehaviour, IPointerDownHandler
     {
         if (!HasAnimator)
         {
+            if (_staticSprite)
+            {
+                // 静止画だけの敵は前へ踏み込んで戻る
+                Vector3 baseLocal = transform.localPosition;
+                Sequence lunge = DOTween.Sequence();
+                lunge.Append(transform.DOLocalMoveX(baseLocal.x + 0.25f, 0.12f).SetEase(Ease.OutQuad));
+                lunge.Append(transform.DOLocalMoveX(baseLocal.x - 0.6f, 0.12f).SetEase(Ease.InQuad));
+                lunge.Append(transform.DOLocalMoveX(baseLocal.x, 0.25f).SetEase(Ease.OutQuad));
+                await WaitTweenAsync(lunge, token);
+            }
+
             return;
         }
 
@@ -323,7 +418,15 @@ public sealed class EnemyView : MonoBehaviour, IPointerDownHandler
         }
 
         DestroyActiveAttackTrailImmediate();
-        GameObject trailInstance = Instantiate(_attackTrailPrefab, startWorld, Quaternion.identity);
+        GameObject trailInstance = AttackTrailPool.Rent(
+            _attackTrailPrefab,
+            startWorld,
+            Quaternion.identity);
+        if (trailInstance == null)
+        {
+            return;
+        }
+
         _activeAttackTrailInstance = trailInstance;
         ApplyTrailFacing2D(trailInstance.transform, endWorld - startWorld);
 
@@ -365,6 +468,12 @@ public sealed class EnemyView : MonoBehaviour, IPointerDownHandler
     /// <summary>
     /// プレイヤー攻撃の着弾 VFX（SkillData のプレハブを CombatHitPoint の子に生成。Play On Awake 任せ）。
     /// </summary>
+    /// <summary>プレイヤーの攻撃が当たる点（ワールド座標）。</summary>
+    public Vector3 GetCombatHitWorldPosition()
+    {
+        return ResolveEnemyCombatHitPoint().position;
+    }
+
     public void SpawnAttackHitVfx(GameObject prefab, float destroyDelay)
     {
         if (prefab == null)
@@ -418,6 +527,136 @@ public sealed class EnemyView : MonoBehaviour, IPointerDownHandler
     private bool IsViewAliveForFx()
     {
         return this != null && ResolveBoundsSpriteRenderer() != null;
+    }
+
+    /// <summary>
+    /// プレハブのアニメーション（PSB）を隠し、根元の SpriteRenderer に静止画を出す。
+    /// 絵は指定の高さに合わせ（ほかの敵と同じく中心が基準）、当たり判定も絵に合わせる。
+    /// </summary>
+    private void UseStaticSprite(Sprite source, float worldHeight)
+    {
+        _staticSprite = true;
+        Animator[] animators = GetComponentsInChildren<Animator>(true);
+        for (int i = 0; i < animators.Length; i++)
+        {
+            if (animators[i] != null && (_targetMarker == null || !animators[i].transform.IsChildOf(_targetMarker.transform)))
+            {
+                animators[i].gameObject.SetActive(false);
+            }
+        }
+
+        _animator = null;
+        // 根元の SpriteRenderer はプレハブでマテリアルが空（そのままだと真っ紫になる）なので、
+        // 隠すアニメーションの絵が使っているマテリアル（グリッチなど）を引き継ぐ
+        Material material = null;
+        SpriteRenderer[] renderers = GetComponentsInChildren<SpriteRenderer>(true);
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            SpriteRenderer r = renderers[i];
+            if (r != _spriteRenderer && (_targetMarker == null || !r.transform.IsChildOf(_targetMarker.transform)))
+            {
+                if (material == null && r.sharedMaterial != null)
+                {
+                    material = r.sharedMaterial;
+                }
+
+                r.enabled = false;
+            }
+        }
+
+        if (_spriteRenderer.sharedMaterial == null)
+        {
+            _spriteRenderer.sharedMaterial = material != null ? material : new Material(Shader.Find("Sprites/Default"));
+        }
+
+        // 高さを合わせた絵を作り直す
+        Texture2D texture = source.texture;
+        float pixelsPerUnit = source.rect.height / Mathf.Max(0.1f, worldHeight);
+        Sprite sprite = Sprite.Create(texture, source.rect, new Vector2(0.5f, 0.5f), pixelsPerUnit);
+        _spriteRenderer.drawMode = SpriteDrawMode.Simple;
+        _spriteRenderer.sprite = sprite;
+        _spriteRenderer.enabled = true;
+        _spriteRenderer.color = Color.white;
+
+        if (TryGetComponent(out BoxCollider2D box))
+        {
+            Bounds bounds = sprite.bounds;
+            box.offset = bounds.center;
+            box.size = bounds.size * 0.8f;
+        }
+
+        BringTargetMarkerToFront();
+    }
+
+    // 部品に分けた絵は根元より大きい描画順で重なるので、選択マーカーをそのさらに手前へ出す（ほかの敵と同じく体の前に見せる）
+    private void BringTargetMarkerToFront()
+    {
+        if (_targetMarker == null)
+        {
+            return;
+        }
+
+        int bodyLayer = _spriteRenderer.sortingLayerID;
+        int bodyLayerValue = SortingLayer.GetLayerValueFromID(bodyLayer);
+        int bodyFront = _spriteRenderer.sortingOrder;
+        foreach (SpriteRenderer r in GetComponentsInChildren<SpriteRenderer>(true))
+        {
+            if (!r.transform.IsChildOf(_targetMarker.transform) && r.sortingLayerID == bodyLayer)
+            {
+                bodyFront = Mathf.Max(bodyFront, r.sortingOrder);
+            }
+        }
+
+        // 体より手前の描画レイヤーにあるものはそのまま。同じか奥のレイヤーのものだけ体の手前へ寄せる（並び順は保つ）
+        var renderers = new List<Renderer>();
+        foreach (Renderer r in _targetMarker.GetComponentsInChildren<Renderer>(true))
+        {
+            if (SortingLayer.GetLayerValueFromID(r.sortingLayerID) <= bodyLayerValue)
+            {
+                renderers.Add(r);
+            }
+        }
+
+        var canvases = new List<Canvas>();
+        foreach (Canvas c in _targetMarker.GetComponentsInChildren<Canvas>(true))
+        {
+            if (c.renderMode == RenderMode.WorldSpace && SortingLayer.GetLayerValueFromID(c.sortingLayerID) <= bodyLayerValue)
+            {
+                canvases.Add(c);
+            }
+        }
+
+        int markerBack = int.MaxValue;
+        foreach (Renderer r in renderers)
+        {
+            markerBack = Mathf.Min(markerBack, r.sortingLayerID == bodyLayer ? r.sortingOrder : int.MinValue);
+        }
+
+        foreach (Canvas c in canvases)
+        {
+            markerBack = Mathf.Min(markerBack, c.sortingLayerID == bodyLayer ? c.sortingOrder : int.MinValue);
+        }
+
+        if (markerBack == int.MaxValue || markerBack > bodyFront)
+        {
+            return;
+        }
+
+        int baseOrder = markerBack == int.MinValue ? 0 : markerBack;
+        foreach (Renderer r in renderers)
+        {
+            int relative = r.sortingLayerID == bodyLayer ? r.sortingOrder - baseOrder : 0;
+            r.sortingLayerID = bodyLayer;
+            r.sortingOrder = bodyFront + 1 + Mathf.Max(0, relative);
+        }
+
+        foreach (Canvas c in canvases)
+        {
+            int relative = c.sortingLayerID == bodyLayer ? c.sortingOrder - baseOrder : 0;
+            c.overrideSorting = true;
+            c.sortingLayerID = bodyLayer;
+            c.sortingOrder = bodyFront + 1 + Mathf.Max(0, relative);
+        }
     }
 
     private bool HasAnimator => _animator != null && _animator.isActiveAndEnabled;
@@ -509,6 +748,12 @@ public sealed class EnemyView : MonoBehaviour, IPointerDownHandler
     /// </summary>
     private void ResolveCharacterAnimator()
     {
+        if (_staticSprite)
+        {
+            _animator = null;
+            return;
+        }
+
         if (_animator != null && EnemyAnimatorTriggers.HasAttackTrigger(_animator))
         {
             return;
@@ -542,29 +787,11 @@ public sealed class EnemyView : MonoBehaviour, IPointerDownHandler
         _animator.SetTrigger(triggerName);
     }
 
-    private async UniTask WaitForStateCompleteAsync(int layer, string stateName, CancellationToken token)
+    private UniTask WaitForStateCompleteAsync(int layer, string stateName, CancellationToken token)
     {
-        if (!HasAnimator)
-        {
-            return;
-        }
-
-        await UniTask.WaitUntil(
-            () => _animator.GetCurrentAnimatorStateInfo(layer).IsName(stateName),
-            cancellationToken: token);
-
-        await UniTask.WaitUntil(
-            () =>
-            {
-                AnimatorStateInfo info = _animator.GetCurrentAnimatorStateInfo(layer);
-                if (!info.IsName(stateName))
-                {
-                    return true;
-                }
-
-                return info.normalizedTime >= 1f;
-            },
-            cancellationToken: token);
+        return HasAnimator
+            ? AnimatorStateWait.WaitForStateCompleteAsync(_animator, layer, stateName, token)
+            : UniTask.CompletedTask;
     }
 
     private async UniTask DestroyAttackHitVfxAfterDelayAsync(
@@ -665,13 +892,20 @@ public sealed class EnemyView : MonoBehaviour, IPointerDownHandler
 
         if (_attackTrailDestroyDelay > 0f)
         {
-            await UniTask.Delay(TimeSpan.FromSeconds(_attackTrailDestroyDelay), cancellationToken: destroyCancellationToken);
+            try
+            {
+                await UniTask.Delay(
+                    TimeSpan.FromSeconds(_attackTrailDestroyDelay),
+                    cancellationToken: destroyCancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                AttackTrailPool.Return(trailInstance);
+                throw;
+            }
         }
 
-        if (trailInstance != null)
-        {
-            Destroy(trailInstance);
-        }
+        AttackTrailPool.Return(trailInstance);
     }
 
     private void DestroyActiveAttackTrailImmediate()
@@ -681,13 +915,9 @@ public sealed class EnemyView : MonoBehaviour, IPointerDownHandler
             return;
         }
 
-        if (_activeAttackTrailInstance.transform != null)
-        {
-            _activeAttackTrailInstance.transform.DOKill(false);
-        }
-
-        Destroy(_activeAttackTrailInstance);
+        GameObject trail = _activeAttackTrailInstance;
         _activeAttackTrailInstance = null;
+        AttackTrailPool.Return(trail);
     }
 
     private void KillVisualTweens()

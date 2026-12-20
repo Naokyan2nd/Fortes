@@ -18,3 +18,4 @@ MonoBehaviour:
   _attackPower: 5
   _sprite: {fileID: 0}
   _viewPrefab: {fileID: 1451793573873134122, guid: 77fe100b69818c6408ca4de70234814f, type: 3}
+  _noiseBookEntry: {fileID: 11400000, guid: 9a2473da259614d449690d285d064b0b, type: 2}

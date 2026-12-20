@@ -309,6 +309,7 @@ public sealed partial class QteLiveMultiplierView
 
 
         playerView.SpawnMultiplierChargeVfx();
+        InGameSe.Play(InGameSeKey.QteMultiplierCharge);
 
 
 

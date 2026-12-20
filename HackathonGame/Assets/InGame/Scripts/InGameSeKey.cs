@@ -22,6 +22,18 @@ public static class InGameSeKey
     public const string CombatSpGain = "CombatSpGain";
     public const string CombatPlayerDamage = "CombatPlayerDamage";
 
+    /// <summary>主人公の攻撃（Trail）が飛び出す瞬間。</summary>
+    public const string CombatPlayerAttackLaunch = "CombatPlayerAttackLaunch";
+
+    /// <summary>敵の攻撃（Trail）が飛び出す瞬間。</summary>
+    public const string CombatEnemyAttackLaunch = "CombatEnemyAttackLaunch";
+
+    /// <summary>残響（全体攻撃）の波を放つ瞬間。</summary>
+    public const string CombatHadouLaunch = "CombatHadouLaunch";
+
+    /// <summary>QTE の確定倍率が主人公に吸収され、主人公の身体に演出が出る瞬間。</summary>
+    public const string QteMultiplierCharge = "QteMultiplierCharge";
+
     public const string BattleWaveStart = "BattleWaveStart";
     public const string BattleWaveClear = "BattleWaveClear";
 
@@ -52,6 +64,10 @@ public static class InGameSeKey
         CombatPlayerHeal,
         CombatSpGain,
         CombatPlayerDamage,
+        CombatPlayerAttackLaunch,
+        CombatEnemyAttackLaunch,
+        CombatHadouLaunch,
+        QteMultiplierCharge,
         BattleWaveStart,
         BattleWaveClear,
         TutorialOpeningWarning,

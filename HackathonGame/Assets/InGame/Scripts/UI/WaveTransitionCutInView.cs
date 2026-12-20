@@ -31,9 +31,11 @@ public sealed class WaveTransitionCutInView : MonoBehaviour
     private Sequence _waveMarkSequence;
     private WaveTransitionCutInPanel _activeSweepPanel;
     private WaveTransitionCutInPanel _activeWaveMarkPanel;
+    private WaveTransitionCutInFx _fx;
 
     private void Awake()
     {
+        _fx = new WaveTransitionCutInFx((RectTransform)transform);
         HideAll();
     }
 
@@ -51,6 +53,7 @@ public sealed class WaveTransitionCutInView : MonoBehaviour
         }
 
         KillAllTweens();
+        _fx?.HideImmediate();
         _activeSweepPanel = null;
         _activeWaveMarkPanel = null;
         HideAll();
@@ -117,7 +120,10 @@ public sealed class WaveTransitionCutInView : MonoBehaviour
 
         if (_sweepMotion.HoldDuration > 0f)
         {
-            _sweepSequence.AppendInterval(_sweepMotion.HoldDuration);
+            // 止めずにゆっくり流し続けて、スクロールの勢いを残す
+            _sweepSequence.Append(
+                stripRect.DOLocalMove(centerLocalPos + new Vector3(_sweepMotion.HoldDriftX, 0f, 0f), _sweepMotion.HoldDuration)
+                    .SetEase(Ease.Linear));
         }
 
         if (_sweepMotion.ExitDuration > 0f)
@@ -130,6 +136,8 @@ public sealed class WaveTransitionCutInView : MonoBehaviour
             stripRect.localPosition = endLocalPos;
         }
 
+        _fx?.PlaySweep(panel, _sweepMotion);
+
         bool completed = false;
         _sweepSequence.OnComplete(() => completed = true);
         _sweepSequence.OnKill(() => completed = true);
@@ -140,6 +148,7 @@ public sealed class WaveTransitionCutInView : MonoBehaviour
         }
         finally
         {
+            _fx?.HideImmediate();
             if (_activeSweepPanel != null)
             {
                 HideSweepPanel(_activeSweepPanel);
@@ -176,9 +185,17 @@ public sealed class WaveTransitionCutInView : MonoBehaviour
         HidePanelsExcept(panel);
         panel.PrepareForAnimation();
 
-        Vector3 restScale = panel.RestLocalScale;
+        Vector3 restScale = panel.RestLocalScale * _waveMarkReveal.DisplayScale;
         markRect.anchoredPosition = panel.RestAnchoredPosition;
         markRect.localPosition = panel.RestLocalPosition;
+        markRect.localScale = restScale;
+        if (_fx != null)
+        {
+            // 素材の文字は画像の中心からずれているので、文字そのものを画面中央へ寄せる
+            markRect.localPosition += _fx.GetTextCenteringOffset(panel);
+            _fx.PlayWaveMark(panel, _waveMarkReveal);
+        }
+
         markRect.localScale = restScale * _waveMarkReveal.PopScaleFrom;
 
         if (markGroup != null)
@@ -210,10 +227,15 @@ public sealed class WaveTransitionCutInView : MonoBehaviour
             _waveMarkSequence.AppendInterval(_waveMarkReveal.HoldDuration);
         }
 
+        // 退場：ブラウン管が消えるように横へ伸びて縦に潰れる
+        float fadeOutDuration = _waveMarkReveal.FadeOutDuration;
+        _waveMarkSequence.Append(
+            markRect.DOScale(new Vector3(restScale.x * 1.4f, restScale.y * 0.04f, restScale.z), fadeOutDuration)
+                .SetEase(Ease.InQuad));
         if (markGroup != null)
         {
-            _waveMarkSequence.Append(
-                markGroup.DOFade(0f, _waveMarkReveal.FadeOutDuration).SetEase(Ease.Linear));
+            _waveMarkSequence.Join(
+                markGroup.DOFade(0f, fadeOutDuration).SetEase(Ease.InQuad));
         }
 
         bool completed = false;
@@ -226,6 +248,7 @@ public sealed class WaveTransitionCutInView : MonoBehaviour
         }
         finally
         {
+            _fx?.HideImmediate();
             if (_activeWaveMarkPanel != null)
             {
                 HideWaveMarkPanel(_activeWaveMarkPanel);

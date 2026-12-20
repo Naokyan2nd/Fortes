@@ -367,10 +367,16 @@ public sealed class PlayerView : MonoBehaviour
         return UniTask.CompletedTask;
     }
 
-    /// <summary>敗北モーション（isLost）。発火のみ。</summary>
-    public void PlayLost()
+    /// <summary>敗北モーション（isLost）。ステート完了（タイムアウト付き）まで待つ。</summary>
+    public async UniTask PlayLostAsync(CancellationToken token)
     {
+        if (!HasAnimator)
+        {
+            return;
+        }
+
         FireTrigger(PlayerAnimatorTriggers.Lost);
+        await WaitForStateCompleteAsync(BaseLayer, PlayerAnimatorStateNames.Lose, token);
     }
 
     /// <summary>倍率チャージ吸収の着弾ワールド座標。</summary>
@@ -514,6 +520,7 @@ public sealed class PlayerView : MonoBehaviour
         CancellationToken token)
     {
         await PlayAttackWindupAsync(token);
+        InGameSe.Play(InGameSeKey.CombatPlayerAttackLaunch);
         await PlayAttackTrailToEnemyCoreAsync(
             settings,
             enemyView,
@@ -582,9 +589,18 @@ public sealed class PlayerView : MonoBehaviour
         Vector3 targetWorld = enemyHitPoint.position;
         float flightDuration = overrideFlightDuration ?? settings.ComputeFlightDuration(emitWorld, targetWorld);
 
-        GameObject trailInstance = Instantiate(settings.TrailPrefab, emitWorld, Quaternion.identity);
+        GameObject trailInstance = AttackTrailPool.Rent(
+            settings.TrailPrefab,
+            emitWorld,
+            Quaternion.identity);
+        if (trailInstance == null)
+        {
+            return;
+        }
+
         float scale = Random.Range(settings.ScaleMin, settings.ScaleMax);
         trailInstance.transform.localScale = Vector3.one * scale;
+        AttackTrailStyler.Attach(trailInstance);
 
         bool cancelled = false;
         try
@@ -604,15 +620,11 @@ public sealed class PlayerView : MonoBehaviour
 
         if (cancelled || token.IsCancellationRequested)
         {
-            if (trailInstance != null)
-            {
-                Destroy(trailInstance);
-            }
-
+            AttackTrailPool.Return(trailInstance);
             return;
         }
 
-        await DestroyAttackTrailAfterDelayAsync(trailInstance, settings.DestroyDelay, token);
+        await ReturnAttackTrailAfterDelayAsync(trailInstance, settings.DestroyDelay, token);
 
         if (onTrailArrivedAsync != null)
         {
@@ -658,29 +670,11 @@ public sealed class PlayerView : MonoBehaviour
         _animator.SetTrigger(triggerName);
     }
 
-    private async UniTask WaitForStateCompleteAsync(int layer, string stateName, CancellationToken token)
+    private UniTask WaitForStateCompleteAsync(int layer, string stateName, CancellationToken token)
     {
-        if (!HasAnimator)
-        {
-            return;
-        }
-
-        await UniTask.WaitUntil(
-            () => _animator.GetCurrentAnimatorStateInfo(layer).IsName(stateName),
-            cancellationToken: token);
-
-        await UniTask.WaitUntil(
-            () =>
-            {
-                AnimatorStateInfo info = _animator.GetCurrentAnimatorStateInfo(layer);
-                if (!info.IsName(stateName))
-                {
-                    return true;
-                }
-
-                return info.normalizedTime >= 1f;
-            },
-            cancellationToken: token);
+        return HasAnimator
+            ? AnimatorStateWait.WaitForStateCompleteAsync(_animator, layer, stateName, token)
+            : UniTask.CompletedTask;
     }
 
     private Transform ResolveAttackTrailEmitPoint()
@@ -697,6 +691,15 @@ public sealed class PlayerView : MonoBehaviour
         }
 
         return transform;
+    }
+
+    /// <summary>主人公の見た目の主な SpriteRenderer（残響の波を前後に重ねる基準）。無ければ null。</summary>
+    public SpriteRenderer MainSpriteRenderer => _spriteRenderer;
+
+    /// <summary>回復演出の中心（ワールド座標）。</summary>
+    public Vector3 GetHealWorldPosition()
+    {
+        return ResolveHealVfxAnchor().position;
     }
 
     private Transform ResolveHealVfxAnchor()
@@ -728,6 +731,11 @@ public sealed class PlayerView : MonoBehaviour
     /// <summary>
     /// 飛行時間で進行度を進め、着弾点 Transform を追尾しながら直進する。
     /// </summary>
+    // 光波の弧の大きさ（飛ぶ距離に対する割合）と、途中の小さな揺れ
+    private const float TrailArcMin = 0.1f;
+    private const float TrailArcMax = 0.24f;
+    private const float TrailWobble = 0.025f;
+
     private static async UniTask FlyHomingTrailAsync(
         Transform trailTransform,
         Transform enemyHitPoint,
@@ -743,6 +751,10 @@ public sealed class PlayerView : MonoBehaviour
 
         float duration = Mathf.Max(0.05f, flightDuration);
         Vector3 previousPosition = startPosition;
+
+        // まっすぐではなく、左右どちらかへ弧を描いて飛ぶ（全体攻撃の複数本は自然に扇状に広がる）
+        float arc = Random.Range(TrailArcMin, TrailArcMax) * (Random.value < 0.5f ? 1f : -1f);
+        float wobblePhase = Random.Range(0f, Mathf.PI * 2f);
         trailTransform.position = startPosition;
         float elapsed = 0f;
 
@@ -756,6 +768,11 @@ public sealed class PlayerView : MonoBehaviour
 
             Vector3 targetPosition = enemyHitPoint.position;
             Vector3 position = Vector3.Lerp(startPosition, targetPosition, moveT);
+            Vector3 travel = targetPosition - startPosition;
+            Vector3 side = new Vector3(-travel.y, travel.x, 0f);
+            float bend = Mathf.Sin(moveT * Mathf.PI) * arc
+                + Mathf.Sin(moveT * Mathf.PI * 4f + wobblePhase) * TrailWobble * (1f - moveT);
+            position += side * bend;
 
             trailTransform.position = position;
             ApplyTrailFacing2D(trailTransform, position - previousPosition);
@@ -783,7 +800,7 @@ public sealed class PlayerView : MonoBehaviour
         trailTransform.rotation = Quaternion.Euler(0f, 0f, angleZ);
     }
 
-    private static async UniTask DestroyAttackTrailAfterDelayAsync(
+    private static async UniTask ReturnAttackTrailAfterDelayAsync(
         GameObject trailInstance,
         float destroyDelay,
         CancellationToken token)
@@ -795,25 +812,24 @@ public sealed class PlayerView : MonoBehaviour
 
         if (destroyDelay > 0f)
         {
-            await UniTask.Delay(TimeSpan.FromSeconds(destroyDelay), cancellationToken: token);
+            ParticleSystem[] particleSystems = trailInstance.GetComponentsInChildren<ParticleSystem>(true);
+            for (int i = 0; i < particleSystems.Length; i++)
+            {
+                particleSystems[i].Stop(true, ParticleSystemStopBehavior.StopEmitting);
+            }
+
+            try
+            {
+                await UniTask.Delay(TimeSpan.FromSeconds(destroyDelay), cancellationToken: token);
+            }
+            catch (OperationCanceledException)
+            {
+                AttackTrailPool.Return(trailInstance);
+                throw;
+            }
         }
 
-        if (trailInstance == null)
-        {
-            return;
-        }
-
-        ParticleSystemStopBehavior stopBehavior = destroyDelay > 0f
-            ? ParticleSystemStopBehavior.StopEmitting
-            : ParticleSystemStopBehavior.StopEmittingAndClear;
-
-        ParticleSystem[] particleSystems = trailInstance.GetComponentsInChildren<ParticleSystem>(true);
-        for (int i = 0; i < particleSystems.Length; i++)
-        {
-            particleSystems[i].Stop(true, stopBehavior);
-        }
-
-        Destroy(trailInstance);
+        AttackTrailPool.Return(trailInstance);
     }
 
     private void SpawnDamageHitVfx()

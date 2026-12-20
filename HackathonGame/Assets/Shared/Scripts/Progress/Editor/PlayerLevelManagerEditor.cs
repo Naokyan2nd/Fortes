@@ -10,6 +10,7 @@ public sealed class PlayerLevelManagerEditor : Editor
     SerializedProperty _statsPerLevel;
     SerializedProperty _currentLevel;
     SerializedProperty _currentLevelExp;
+    int _debugExpAmount = 50;
 
     void OnEnable()
     {
@@ -59,6 +60,15 @@ public sealed class PlayerLevelManagerEditor : Editor
             EditorGUILayout.IntField("Base Max HP", manager.BaseMaxHp);
 
             EditorGUILayout.Space(4f);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                _debugExpAmount = Mathf.Max(0, EditorGUILayout.IntField("Debug Exp", _debugExpAmount));
+                if (GUILayout.Button("Add Exp", GUILayout.Width(80f)))
+                {
+                    Debug.Log($"[PlayerLevelManager] {manager.AddExp(_debugExpAmount)}");
+                }
+            }
+
             if (GUILayout.Button("Reset Progress"))
             {
                 manager.ResetProgress();

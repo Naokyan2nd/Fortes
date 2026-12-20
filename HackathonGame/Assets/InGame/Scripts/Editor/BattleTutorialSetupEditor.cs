@@ -67,7 +67,7 @@ public static class BattleTutorialSetupEditor
             WaveTutorialMoment.BeforeFirstQte,
             BattleTutorialIllustrationKind.Video,
             "【アクションとALL Perfect】",
-            "ノーツがラインに重なる瞬間に画面をタップしましょう。 すべてのノーツでPerfect判定（ALL Perfect）を取ると、攻撃が全体化し、回復は効果が大幅にアップします！ ※MissをするとPerfectの倍率が相殺されるので注意してください。");
+            "ノーツがラインに重なる瞬間に画面をタップしましょう。 すべてのノーツでPerfect判定（ALL Perfect）を取ると、攻撃・回復・残響の効果が大幅にアップします！ ※MissをするとPerfectの倍率が相殺されるので注意してください。");
         BattleTutorialStepSO step3 = CreateOrLoadStep(
             Step3Path,
             "enrage_tips",

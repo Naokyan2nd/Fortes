@@ -29,6 +29,11 @@ public sealed class BattleTutorialPopupView : MonoBehaviour
     private BattleTutorialStepIllustrationBinding[] _stepIllustrationBindings;
 
     [SerializeField]
+    [Min(0f)]
+    [Tooltip("イラスト表示枠の最大高さ。縦長の画像がタイトルに被らないよう、枠をこの高さまで縮める（0 で無効）。")]
+    private float _illustrationMaxHeight = 640f;
+
+    [SerializeField]
     private RawImage _loopVideoImage;
 
     [SerializeField]
@@ -122,7 +127,45 @@ public sealed class BattleTutorialPopupView : MonoBehaviour
         }
     }
 
-    public async UniTask ShowStepAsync(BattleTutorialStepSO step, bool isLastStep, CancellationToken token)
+    private const string DefaultNextLabel = "次へ";
+    private float _bodyAuthoredFontSize = -1f;
+    private string _lastPageNextLabel = DefaultNextLabel;
+
+    /// <summary>
+    /// 本文の文字の大きさは配置どおりに揃え、枠（ボタンの上まで）に収まらない分は次のページに回す。
+    /// 「次へ」で次のページ、最後のページで本来のボタン（閉じる等）になる。
+    /// </summary>
+    private void SetupBodyTextPaging()
+    {
+        if (_bodyAuthoredFontSize < 0f)
+        {
+            _bodyAuthoredFontSize = _bodyText.fontSize;
+        }
+
+        _bodyText.enableAutoSizing = false;
+        _bodyText.fontSize = _bodyAuthoredFontSize;
+        _bodyText.overflowMode = TextOverflowModes.Page;
+        _bodyText.pageToDisplay = 1;
+    }
+
+    private bool HasNextBodyPage()
+    {
+        return _bodyText != null && _bodyText.pageToDisplay < _bodyText.textInfo.pageCount;
+    }
+
+    private void RefreshNextButtonLabelForPage()
+    {
+        if (_nextButtonLabel != null)
+        {
+            _nextButtonLabel.text = HasNextBodyPage() ? DefaultNextLabel : _lastPageNextLabel;
+        }
+    }
+
+    public async UniTask ShowStepAsync(
+        BattleTutorialStepSO step,
+        bool isLastStep,
+        CancellationToken token,
+        string nextButtonLabel = null)
     {
         if (step == null)
         {
@@ -139,17 +182,26 @@ public sealed class BattleTutorialPopupView : MonoBehaviour
 
         if (_bodyText != null)
         {
+            SetupBodyTextPaging();
             _bodyText.text = FormatBodyWithLineBreaks(step.Body);
         }
 
+        _lastPageNextLabel = string.IsNullOrEmpty(nextButtonLabel) ? DefaultNextLabel : nextButtonLabel;
         if (_nextButtonLabel != null)
         {
-            _nextButtonLabel.text = "次へ";
+            _nextButtonLabel.text = _lastPageNextLabel;
         }
 
         if (_root != null)
         {
             _root.SetActive(true);
+        }
+
+        // ページ数は表示してからでないと確定しない
+        if (_bodyText != null)
+        {
+            _bodyText.ForceMeshUpdate();
+            RefreshNextButtonLabelForPage();
         }
 
         RestoreNextButtonInteractable();
@@ -190,7 +242,7 @@ public sealed class BattleTutorialPopupView : MonoBehaviour
         }
 
         _bodyText.textWrappingMode = TextWrappingModes.Normal;
-        _bodyText.overflowMode = TextOverflowModes.Overflow;
+        _bodyText.overflowMode = TextOverflowModes.Page;
         _bodyText.richText = false;
         _bodyText.alignment = TextAlignmentOptions.TopLeft;
     }
@@ -258,7 +310,29 @@ public sealed class BattleTutorialPopupView : MonoBehaviour
                 image);
         }
 
+        FitIllustrationToMaxHeight(image);
         image.enabled = true;
+    }
+
+    /// <summary>
+    /// 表示枠が上限より高い場合、中心位置はそのままに高さだけ縮める（Preserve Aspect により画像全体が縮小される）。
+    /// </summary>
+    /// <param name="image">表示するイラスト Image。</param>
+    private void FitIllustrationToMaxHeight(Image image)
+    {
+        if (_illustrationMaxHeight <= 0f)
+        {
+            return;
+        }
+
+        RectTransform rect = image.rectTransform;
+        if (rect.sizeDelta.y <= _illustrationMaxHeight)
+        {
+            return;
+        }
+
+        image.preserveAspect = true;
+        rect.sizeDelta = new Vector2(rect.sizeDelta.x, _illustrationMaxHeight);
     }
 
     private Image ResolveIllustrationImage(BattleTutorialStepSO step)
@@ -717,6 +791,13 @@ public sealed class BattleTutorialPopupView : MonoBehaviour
     private void OnNextClicked()
     {
         InGameSe.Play(InGameSeKey.UiTutorialNext);
+        if (HasNextBodyPage())
+        {
+            _bodyText.pageToDisplay++;
+            RefreshNextButtonLabelForPage();
+            return;
+        }
+
         _advanceTcs?.TrySetResult();
     }
 

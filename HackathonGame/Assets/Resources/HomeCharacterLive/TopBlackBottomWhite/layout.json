@@ -1,0 +1,230 @@
+{
+  "width": 830,
+  "height": 1820,
+  "layers": [
+    {
+      "name": "back hair",
+      "sprite": "back_hair",
+      "x": 57,
+      "y": -3,
+      "width": 592,
+      "height": 663
+    },
+    {
+      "name": "objects",
+      "sprite": "objects",
+      "x": 421,
+      "y": 871,
+      "width": 265,
+      "height": 664
+    },
+    {
+      "name": "handwear-l",
+      "sprite": "handwear-l",
+      "x": 421,
+      "y": 314,
+      "width": 253,
+      "height": 671,
+      "joints": [
+        462.5,
+        345.0,
+        522.0,
+        623.0,
+        623.5,
+        882.0
+      ]
+    },
+    {
+      "name": "legwear",
+      "sprite": "legwear",
+      "x": 106,
+      "y": 886,
+      "width": 373,
+      "height": 747
+    },
+    {
+      "name": "footwear",
+      "sprite": "footwear",
+      "x": 31,
+      "y": 1398,
+      "width": 445,
+      "height": 425
+    },
+    {
+      "name": "headwear",
+      "sprite": "headwear",
+      "x": 190,
+      "y": 21,
+      "width": 275,
+      "height": 279
+    },
+    {
+      "name": "earwear",
+      "sprite": "earwear",
+      "x": 188,
+      "y": 41,
+      "width": 277,
+      "height": 265
+    },
+    {
+      "name": "handwear-r",
+      "sprite": "handwear-r",
+      "x": 42,
+      "y": 316,
+      "width": 172,
+      "height": 649,
+      "joints": [
+        164.5,
+        346.0,
+        129.5,
+        615.0,
+        73.5,
+        866.0
+      ]
+    },
+    {
+      "name": "neck",
+      "sprite": "neck",
+      "x": 271,
+      "y": 187,
+      "width": 103,
+      "height": 136
+    },
+    {
+      "name": "bottomwear",
+      "sprite": "bottomwear",
+      "x": -3,
+      "y": 592,
+      "width": 667,
+      "height": 604
+    },
+    {
+      "name": "topwear",
+      "sprite": "topwear",
+      "x": 68,
+      "y": 234,
+      "width": 526,
+      "height": 682
+    },
+    {
+      "name": "ears-r",
+      "sprite": "ears-r",
+      "x": 223,
+      "y": 142,
+      "width": 59,
+      "height": 76
+    },
+    {
+      "name": "ears-l",
+      "sprite": "ears-l",
+      "x": 376,
+      "y": 142,
+      "width": 59,
+      "height": 71
+    },
+    {
+      "name": "face",
+      "sprite": "face",
+      "x": 235,
+      "y": 46,
+      "width": 180,
+      "height": 225
+    },
+    {
+      "name": "eyewhite-r",
+      "sprite": "eyewhite-r",
+      "x": 245,
+      "y": 137,
+      "width": 70,
+      "height": 51
+    },
+    {
+      "name": "eyewhite-l",
+      "sprite": "eyewhite-l",
+      "x": 337,
+      "y": 139,
+      "width": 69,
+      "height": 49
+    },
+    {
+      "name": "irides-r",
+      "sprite": "irides-r",
+      "x": 263,
+      "y": 141,
+      "width": 44,
+      "height": 39,
+      "gazeRight": 8,
+      "gazeLeft": 12,
+      "gazeUp": 0,
+      "gazeDown": 9
+    },
+    {
+      "name": "irides-l",
+      "sprite": "irides-l",
+      "x": 346,
+      "y": 141,
+      "width": 44,
+      "height": 40,
+      "gazeRight": 12,
+      "gazeLeft": 11,
+      "gazeUp": 0,
+      "gazeDown": 11
+    },
+    {
+      "name": "eyelash-r",
+      "sprite": "eyelash-r",
+      "x": 253,
+      "y": 147,
+      "width": 51,
+      "height": 21
+    },
+    {
+      "name": "eyelash-l",
+      "sprite": "eyelash-l",
+      "x": 347,
+      "y": 148,
+      "width": 55,
+      "height": 21
+    },
+    {
+      "name": "eyebrow-r",
+      "sprite": "eyebrow-r",
+      "x": 258,
+      "y": 133,
+      "width": 37,
+      "height": 18
+    },
+    {
+      "name": "eyebrow-l",
+      "sprite": "eyebrow-l",
+      "x": 337,
+      "y": 133,
+      "width": 48,
+      "height": 18
+    },
+    {
+      "name": "nose",
+      "sprite": "nose",
+      "x": 303,
+      "y": 159,
+      "width": 49,
+      "height": 56
+    },
+    {
+      "name": "mouth",
+      "sprite": "mouth",
+      "x": 301,
+      "y": 202,
+      "width": 53,
+      "height": 39
+    },
+    {
+      "name": "front hair",
+      "sprite": "front_hair",
+      "x": 176,
+      "y": 14,
+      "width": 312,
+      "height": 385
+    }
+  ]
+}

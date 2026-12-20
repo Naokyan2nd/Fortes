@@ -34,6 +34,27 @@ public sealed class BattleSettingsSO : ScriptableObject
     [SerializeField]
     private int _victoryExp = 120;
 
+    [Header("CD Rarity Damage Bonus")]
+    [SerializeField]
+    [Min(0f)]
+    [Tooltip("装備中 CD が N のときの追加ダメージ割合（0.2 = +20%）。")]
+    private float _cdDamageBonusN;
+
+    [SerializeField]
+    [Min(0f)]
+    [Tooltip("装備中 CD が R のときの追加ダメージ割合。")]
+    private float _cdDamageBonusR = 0.1f;
+
+    [SerializeField]
+    [Min(0f)]
+    [Tooltip("装備中 CD が SR のときの追加ダメージ割合。")]
+    private float _cdDamageBonusSR = 0.2f;
+
+    [SerializeField]
+    [Min(0f)]
+    [Tooltip("装備中 CD が SSR のときの追加ダメージ割合。")]
+    private float _cdDamageBonusSSR = 0.35f;
+
     /// <summary>プレイヤー最大HP。</summary>
     public int PlayerMaxHp => _playerMaxHp;
 
@@ -57,4 +78,18 @@ public sealed class BattleSettingsSO : ScriptableObject
 
     /// <summary>チュートリアル中（狂暴化説明まで）の1ヒットあたりプレイヤー攻撃ダメージ上限。0 なら未設定。</summary>
     public int TutorialPlayerDamageCapPerHit => Mathf.Max(0, _tutorialPlayerDamageCapPerHit);
+
+    /// <summary>CD レアリティに応じたダメージ倍率（1 + 追加割合）。</summary>
+    public float GetCdRarityDamageMultiplier(ItemRarity rarity)
+    {
+        float bonus = rarity switch
+        {
+            ItemRarity.R => _cdDamageBonusR,
+            ItemRarity.SR => _cdDamageBonusSR,
+            ItemRarity.SSR => _cdDamageBonusSSR,
+            _ => _cdDamageBonusN,
+        };
+
+        return 1f + Mathf.Max(0f, bonus);
+    }
 }

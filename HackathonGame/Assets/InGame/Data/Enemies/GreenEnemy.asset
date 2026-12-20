@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: GreenEnemy
   m_EditorClassIdentifier: Assembly-CSharp::InGame.EnemyDataSO
   _enemyId: Green
-  _maxHp: 600
+  _maxHp: 1100
   _speed: 3
-  _attackPower: 150
+  _attackPower: 60
   _sprite: {fileID: 0}
   _viewPrefab: {fileID: 8490246403943319578, guid: 72ed49d01b820804c90520ee651b12cb, type: 3}
