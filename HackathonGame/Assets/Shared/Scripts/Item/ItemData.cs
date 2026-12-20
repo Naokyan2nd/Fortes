@@ -10,6 +10,15 @@ public enum ItemType
     CD       // レコード（CD）
 }
 
+// アイテムのレアリティ（CD はレアリティに応じて追加ダメージ）
+public enum ItemRarity
+{
+    N,
+    R,
+    SR,
+    SSR
+}
+
 [CreateAssetMenu(fileName = "NewItem", menuName = "Inventory/Item")]
 public class ItemData : ScriptableObject
 {
@@ -17,6 +26,7 @@ public class ItemData : ScriptableObject
     public string itemId;          // 固有のID（例: "weapon_001"）
     public string itemName;        // 画面に表示するアイテム名
     public ItemType itemType;      // アイテムの種類
+    public ItemRarity rarity;      // レアリティ（CD の追加ダメージに使用）
     public Sprite itemIcon;        // UIに表示するアイコン画像
     [TextArea]
     public string description;     // アイテムの説明文
@@ -29,4 +39,7 @@ public class ItemData : ScriptableObject
     [Tooltip("この CD を装備している間、シーンをまたいで再生するループ BGM。")]
     [FormerlySerializedAs("bgmClip")]
     public AudioClip cdBgm;
+
+    [Tooltip("この CD を装備している間、バトル中に流すループ BGM（未設定ならシーン既定のバトル BGM）。")]
+    public AudioClip battleLoopBgm;
 }

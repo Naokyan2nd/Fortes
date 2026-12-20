@@ -24,8 +24,20 @@ public sealed class EnemyDataSO : ScriptableObject
     [SerializeField]
     private EnemyView _viewPrefab;
 
+    [SerializeField]
+    [Tooltip("図鑑ではこの敵として記録する（チュートリアル用の敵など、見た目が同じ図鑑の敵に数えたいとき）。未設定なら自分自身。")]
+    private EnemyDataSO _noiseBookEntry;
+
+    [SerializeField]
+    [Min(0f)]
+    [Tooltip("0 より大きいと、プレハブのアニメーションの代わりに Sprite をこの高さ（ワールド単位）の静止画で出す。")]
+    private float _staticSpriteHeight;
+
     /// <summary>敵ID。</summary>
     public string EnemyId => _enemyId;
+
+    /// <summary>ノイズ図鑑に記録するときの敵 ID。</summary>
+    public string NoiseBookId => _noiseBookEntry != null ? _noiseBookEntry.EnemyId : _enemyId;
 
     /// <summary>最大HP。</summary>
     public int MaxHp => _maxHp;
@@ -41,6 +53,9 @@ public sealed class EnemyDataSO : ScriptableObject
 
     /// <summary>スポーン用プレハブ（EnemyView 必須）。</summary>
     public EnemyView ViewPrefab => _viewPrefab;
+
+    /// <summary>静止画で出すときの高さ（0 ならプレハブの見た目のまま）。</summary>
+    public float StaticSpriteHeight => _staticSpriteHeight;
 
 #if UNITY_EDITOR
     private void OnValidate()

@@ -16,6 +16,14 @@ public sealed class StageVictoryRewardSettings
     [Header("Normal Stage Clear")]
     [SerializeField] private BattleRewardCounts _normalStageVictory = new(0, 0, 5);
 
+    [Header("EXP")]
+    [SerializeField] [Min(0)] private int _superRareStageVictoryExp = 300;
+    [SerializeField] [Min(0)] private int _rareStageVictoryExp = 150;
+    [SerializeField] [Min(0)] private int _normalStageVictoryExp = 60;
+    [Tooltip("Granted only on the first tutorial clear.")]
+    [SerializeField] [Min(0)] private int _tutorialStageVictoryExp = 40;
+    [SerializeField] [Min(0)] private int _defeatExp;
+
     public BattleRewardCounts SuperRareStageVictory => _superRareStageVictory;
     public BattleRewardCounts RareStageVictory => _rareStageVictory;
     public BattleRewardCounts NormalStageVictory => _normalStageVictory;
@@ -45,6 +53,31 @@ public sealed class StageVictoryRewardSettings
         return _normalStageVictory;
     }
 
+    public int GetBattleExpForStageId(string stageId, bool isVictory)
+    {
+        if (!isVictory)
+        {
+            return Mathf.Max(0, _defeatExp);
+        }
+
+        if (TutorialStageIds.IsTutorialStageId(stageId))
+        {
+            return Mathf.Max(0, _tutorialStageVictoryExp);
+        }
+
+        if (stageId == StageBattleStageIds.SuperRareStage)
+        {
+            return Mathf.Max(0, _superRareStageVictoryExp);
+        }
+
+        if (stageId == StageBattleStageIds.RareStage)
+        {
+            return Mathf.Max(0, _rareStageVictoryExp);
+        }
+
+        return Mathf.Max(0, _normalStageVictoryExp);
+    }
+
     public void CopyFrom(StageVictoryRewardSettings other)
     {
         if (other == null)
@@ -55,5 +88,10 @@ public sealed class StageVictoryRewardSettings
         _superRareStageVictory = other._superRareStageVictory;
         _rareStageVictory = other._rareStageVictory;
         _normalStageVictory = other._normalStageVictory;
+        _superRareStageVictoryExp = other._superRareStageVictoryExp;
+        _rareStageVictoryExp = other._rareStageVictoryExp;
+        _normalStageVictoryExp = other._normalStageVictoryExp;
+        _tutorialStageVictoryExp = other._tutorialStageVictoryExp;
+        _defeatExp = other._defeatExp;
     }
 }

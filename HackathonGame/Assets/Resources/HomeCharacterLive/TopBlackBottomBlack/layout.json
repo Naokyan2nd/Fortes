@@ -1,0 +1,222 @@
+{
+  "width": 830,
+  "height": 1820,
+  "layers": [
+    {
+      "name": "back hair",
+      "sprite": "back_hair",
+      "x": 57,
+      "y": -3,
+      "width": 591,
+      "height": 661
+    },
+    {
+      "name": "earwear",
+      "sprite": "earwear",
+      "x": 188,
+      "y": 41,
+      "width": 274,
+      "height": 265
+    },
+    {
+      "name": "handwear-l",
+      "sprite": "handwear-l",
+      "x": 421,
+      "y": 311,
+      "width": 252,
+      "height": 679,
+      "joints": [
+        463.0,
+        342.0,
+        522.0,
+        626.0,
+        624.0,
+        890.0
+      ]
+    },
+    {
+      "name": "headwear",
+      "sprite": "headwear",
+      "x": 190,
+      "y": 21,
+      "width": 270,
+      "height": 279
+    },
+    {
+      "name": "footwear",
+      "sprite": "footwear",
+      "x": 31,
+      "y": 1429,
+      "width": 445,
+      "height": 394
+    },
+    {
+      "name": "legwear",
+      "sprite": "legwear",
+      "x": 73,
+      "y": 814,
+      "width": 414,
+      "height": 836
+    },
+    {
+      "name": "neck",
+      "sprite": "neck",
+      "x": 266,
+      "y": 187,
+      "width": 111,
+      "height": 133
+    },
+    {
+      "name": "handwear-r",
+      "sprite": "handwear-r",
+      "x": 25,
+      "y": 317,
+      "width": 192,
+      "height": 698,
+      "joints": [
+        165.0,
+        346.0,
+        126.0,
+        637.0,
+        78.0,
+        909.0
+      ]
+    },
+    {
+      "name": "bottomwear",
+      "sprite": "bottomwear",
+      "x": -3,
+      "y": 644,
+      "width": 676,
+      "height": 891
+    },
+    {
+      "name": "topwear",
+      "sprite": "topwear",
+      "x": 68,
+      "y": 232,
+      "width": 524,
+      "height": 693
+    },
+    {
+      "name": "ears-r",
+      "sprite": "ears-r",
+      "x": 218,
+      "y": 132,
+      "width": 62,
+      "height": 86
+    },
+    {
+      "name": "ears-l",
+      "sprite": "ears-l",
+      "x": 373,
+      "y": 134,
+      "width": 66,
+      "height": 79
+    },
+    {
+      "name": "face",
+      "sprite": "face",
+      "x": 241,
+      "y": 46,
+      "width": 171,
+      "height": 225
+    },
+    {
+      "name": "eyewhite-r",
+      "sprite": "eyewhite-r",
+      "x": 244,
+      "y": 137,
+      "width": 71,
+      "height": 51
+    },
+    {
+      "name": "eyewhite-l",
+      "sprite": "eyewhite-l",
+      "x": 337,
+      "y": 139,
+      "width": 69,
+      "height": 49
+    },
+    {
+      "name": "irides-r",
+      "sprite": "irides-r",
+      "x": 263,
+      "y": 141,
+      "width": 44,
+      "height": 39,
+      "gazeRight": 8,
+      "gazeLeft": 12,
+      "gazeUp": 0,
+      "gazeDown": 9
+    },
+    {
+      "name": "irides-l",
+      "sprite": "irides-l",
+      "x": 346,
+      "y": 141,
+      "width": 44,
+      "height": 40,
+      "gazeRight": 12,
+      "gazeLeft": 12,
+      "gazeUp": 0,
+      "gazeDown": 11
+    },
+    {
+      "name": "eyelash-r",
+      "sprite": "eyelash-r",
+      "x": 253,
+      "y": 147,
+      "width": 51,
+      "height": 21
+    },
+    {
+      "name": "eyelash-l",
+      "sprite": "eyelash-l",
+      "x": 346,
+      "y": 148,
+      "width": 57,
+      "height": 22
+    },
+    {
+      "name": "eyebrow-r",
+      "sprite": "eyebrow-r",
+      "x": 258,
+      "y": 133,
+      "width": 37,
+      "height": 18
+    },
+    {
+      "name": "eyebrow-l",
+      "sprite": "eyebrow-l",
+      "x": 337,
+      "y": 133,
+      "width": 45,
+      "height": 18
+    },
+    {
+      "name": "nose",
+      "sprite": "nose",
+      "x": 300,
+      "y": 162,
+      "width": 54,
+      "height": 53
+    },
+    {
+      "name": "mouth",
+      "sprite": "mouth",
+      "x": 298,
+      "y": 202,
+      "width": 54,
+      "height": 39
+    },
+    {
+      "name": "front hair",
+      "sprite": "front_hair",
+      "x": 165,
+      "y": 7,
+      "width": 323,
+      "height": 392
+    }
+  ]
+}

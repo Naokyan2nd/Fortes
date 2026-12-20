@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
+[DefaultExecutionOrder(-100)]
 public class StageSceneManager : MonoBehaviour
 {
     [Header("CD Turntable")]
@@ -108,6 +109,8 @@ public class StageSceneManager : MonoBehaviour
     [Header("Scan wave (on ToReady, same as ScanScene)")]
     [SerializeField] StageScanWaveAnimator stageScanWaveAnimator;
     [SerializeField] Image stageScanWaveImage;
+    [Tooltip("Shifts the scrolling noise list (Noises) to the right at runtime (canvas units).")]
+    [SerializeField] float noisesListOffsetX = 100f;
     [SerializeField] Image stageMapDarkImage;
     [SerializeField] float stageScanWaveDuration = 0.5f;
     [SerializeField] [Range(0f, 0.5f)] float stageScanWaveRevealEnd = 0.5f;
@@ -129,17 +132,53 @@ public class StageSceneManager : MonoBehaviour
 
     void Awake()
     {
+        // 他コンポーネントが Noises の子をキャッシュする前に、抽選済みのレア度順へ並べ替える。
+        GameObject noisesObject = GameObject.Find("Noises");
+        StageNoiseRosterLayout.Apply(noisesObject != null ? noisesObject.transform : null);
+
+        // ノイズ一覧のアイコンも、スキャン結果と同じく「？」ではなくノイズの絵にする
+        if (noisesObject != null)
+        {
+            // 一覧全体を少し右へ（スライドイン演出が元の位置を覚える前に）
+            if (noisesObject.transform is RectTransform noisesRect)
+            {
+                noisesRect.anchoredPosition += new Vector2(noisesListOffsetX, 0f);
+            }
+
+            foreach (Transform slot in noisesObject.transform)
+            {
+                Transform icon = slot.Find("Icon");
+                ScanCardFaces.Apply(icon != null ? icon.GetComponent<UnityEngine.UI.Image>() : null, slot.name);
+            }
+        }
+
         EnsureCdTurntableRotator();
         EnsureCdSlideInAnimator();
+        // CD をレコ（ターンテーブル）に載せ、レーベルにレコの表情を貼る
+        GameObject cdForReco = GameObject.Find("CD");
+        CdRecoTurntable.Attach(cdForReco != null ? cdForReco.transform as RectTransform : null);
         EnsureNoisesVerticalScroll();
         EnsureNoisesSlotFocus();
         EnsureNoisesAmountVisibility();
         EnsureNoisesSlideInAnimator();
+
+        // 左側を四谷の地図にし、選んだノイズの場所の上に情報を全息影像で出す（パネルが画面外へ動かされる前に）
+        GameObject stageCanvas = GameObject.Find("Canvas");
+        StageMapHologramView.Attach(stageCanvas != null ? stageCanvas.transform as RectTransform : null);
+
         EnsureStageStatusFocusSync();
         EnsureStageStatusSlideInAnimators();
         EnsureStageScanWaveAnimator();
+        // Ready の帯の声纹も、Scan と同じく BGM に合わせて動くものにする（帯の絵は左右反転の並び）
+        ScanWaveformGraphic.Attach(stageScanWaveImage, ScanWaveformGraphic.ReadyNoWaveResource, mirrored: true, cropLikeBand: true);
         EnsureReadyStatusStatsDisplay();
+        // ステータス欄の顔写真を、今の装いの立ち絵（Home と同じ）にする
+        Transform readyPhoto = readyStatusRoot != null ? readyStatusRoot.Find("Photo") : null;
+        StageReadyOutfitPortrait.Attach(readyPhoto != null ? readyPhoto.GetComponent<Image>() : null);
         EnsureReadyBannerFlyIn();
+        // 左上の「準備はいい？」の帯を、レコの表情と流れる文字の全息影像ふうの帯にする
+        Transform readyBanner = stageCanvas != null ? stageCanvas.transform.Find("ReadyBanner") : null;
+        ReadyBannerHologram.Attach(readyBanner != null ? readyBanner.GetComponent<Image>() : null);
         EnsureBackToStageFlyIn();
         EnsureReadyBattleButtonTransition();
         EnsureBackToHomeSlideInAnimator();
@@ -668,9 +707,11 @@ public class StageSceneManager : MonoBehaviour
             }
         }
 
+        // 先頭の枠の位置をフォーカス位置の基準にする
+        string referenceChildName = noisesRect.childCount > 0 ? noisesRect.GetChild(0).name : "SuperRare";
         noisesSlotFocus.Configure(
             noisesRect,
-            "SuperRare",
+            referenceChildName,
             noisesSiblingSpreadOffset,
             noisesSlotAdsorptionThreshold,
             cdTurntableRotator,
@@ -1179,6 +1220,8 @@ public class StageSceneManager : MonoBehaviour
                 candidate.gameObject.AddComponent<UIButtonPressFeedback>();
             }
 
+            // 実行時に Button にした画像は、シーン読み込み時の自動付与に間に合わないことがあるのでここで付ける
+            UIHologramButton.TryAttach(button);
             return button;
         }
 

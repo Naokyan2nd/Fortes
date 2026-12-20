@@ -1,0 +1,272 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8a3400f7e8c82842986f2dc971bd659, type: 3}
+  m_Name: Hadou
+  m_EditorClassIdentifier: Assembly-CSharp::SkillDataSO
+  _skillId: Hadou
+  _category: 0
+  _power: 100
+  _healPower: 0
+  _damageMultiplier: 0.9
+  _cooldownTurns: 0
+  _hitsAllTargets: 1
+  _chargeActionsRequired: 2
+  _qteVariants:
+  - _qteCombinedClip: {fileID: 8300000, guid: 75416cdc7790479f8a4124f1e3528d75, type: 3}
+    _noteScrollDurationSeconds: 1.162
+    _jingleTimelineOffsetSeconds: 0
+    _qteTimings:
+    - _timingInSeconds: 1.162
+      _holdDurationSeconds: 0
+      _lane: 0
+      _kind: 0
+      _swipeDirections: 
+    - _timingInSeconds: 1.497
+      _holdDurationSeconds: 0
+      _lane: 0
+      _kind: 1
+      _swipeDirections: 
+    - _timingInSeconds: 2.075
+      _holdDurationSeconds: 0.922
+      _lane: 0
+      _kind: 2
+      _swipeDirections: 
+    - _timingInSeconds: 3.344
+      _holdDurationSeconds: 0
+      _lane: 0
+      _kind: 1
+      _swipeDirections: 
+    - _timingInSeconds: 4.959
+      _holdDurationSeconds: 0
+      _lane: 0
+      _kind: 1
+      _swipeDirections: 
+    - _timingInSeconds: 5.19
+      _holdDurationSeconds: 0
+      _lane: 0
+      _kind: 0
+      _swipeDirections: 
+    - _timingInSeconds: 5.65
+      _holdDurationSeconds: 0
+      _lane: 0
+      _kind: 1
+      _swipeDirections: 
+    - _timingInSeconds: 6.07
+      _holdDurationSeconds: 0
+      _lane: 0
+      _kind: 0
+      _swipeDirections: 
+    - _timingInSeconds: 6.53
+      _holdDurationSeconds: 0.46
+      _lane: 0
+      _kind: 2
+      _swipeDirections: 
+    _legacyVariantJingleClip: {fileID: 0}
+  - _qteCombinedClip: {fileID: 8300000, guid: e17c1d1f58354e1494cf6f91cf159809, type: 3}
+    _noteScrollDurationSeconds: 1.162
+    _jingleTimelineOffsetSeconds: 0
+    _qteTimings:
+    - _timingInSeconds: 1.267
+      _holdDurationSeconds: 0
+      _lane: 0
+      _kind: 0
+      _swipeDirections: 
+    - _timingInSeconds: 1.498
+      _holdDurationSeconds: 0
+      _lane: 0
+      _kind: 1
+      _swipeDirections: 
+    - _timingInSeconds: 2.306
+      _holdDurationSeconds: 0.55
+      _lane: 0
+      _kind: 2
+      _swipeDirections: 
+    - _timingInSeconds: 2.997
+      _holdDurationSeconds: 0
+      _lane: 0
+      _kind: 0
+      _swipeDirections: 
+    - _timingInSeconds: 3.229
+      _holdDurationSeconds: 0
+      _lane: 0
+      _kind: 0
+      _swipeDirections: 
+    - _timingInSeconds: 3.46
+      _holdDurationSeconds: 0
+      _lane: 0
+      _kind: 1
+      _swipeDirections: 
+    - _timingInSeconds: 4.854
+      _holdDurationSeconds: 0
+      _lane: 0
+      _kind: 1
+      _swipeDirections: 
+    - _timingInSeconds: 5.19
+      _holdDurationSeconds: 0
+      _lane: 0
+      _kind: 0
+      _swipeDirections: 
+    - _timingInSeconds: 5.82
+      _holdDurationSeconds: 0
+      _lane: 0
+      _kind: 1
+      _swipeDirections: 
+    - _timingInSeconds: 6.19
+      _holdDurationSeconds: 0
+      _lane: 0
+      _kind: 0
+      _swipeDirections: 
+    - _timingInSeconds: 6.53
+      _holdDurationSeconds: 0.46
+      _lane: 0
+      _kind: 2
+      _swipeDirections: 
+    _legacyVariantJingleClip: {fileID: 0}
+  _cdQteVariantSets:
+  - _cd: {fileID: 11400000, guid: f8a9b0c1d2e354f6a7b8c9d0e1f2a3b4, type: 2}
+    _qteVariants:
+    - _qteCombinedClip: {fileID: 8300000, guid: d75f63d2db824a18a9b26ce7ee143ec8, type: 3}
+      _noteScrollDurationSeconds: 1.162
+      _jingleTimelineOffsetSeconds: 0
+      _qteTimings:
+      - _timingInSeconds: 1.22
+        _holdDurationSeconds: 0
+        _lane: 0
+        _kind: 0
+        _swipeDirections: 
+      - _timingInSeconds: 1.621
+        _holdDurationSeconds: 0.5
+        _lane: 0
+        _kind: 2
+        _swipeDirections: 
+      - _timingInSeconds: 2.425
+        _holdDurationSeconds: 0
+        _lane: 0
+        _kind: 0
+        _swipeDirections: 
+      - _timingInSeconds: 2.819
+        _holdDurationSeconds: 0
+        _lane: 0
+        _kind: 1
+        _swipeDirections: 
+      - _timingInSeconds: 3.22
+        _holdDurationSeconds: 0
+        _lane: 0
+        _kind: 0
+        _swipeDirections: 
+      - _timingInSeconds: 3.625
+        _holdDurationSeconds: 0
+        _lane: 0
+        _kind: 1
+        _swipeDirections: 
+      - _timingInSeconds: 4.014
+        _holdDurationSeconds: 0
+        _lane: 0
+        _kind: 0
+        _swipeDirections: 
+      - _timingInSeconds: 4.417
+        _holdDurationSeconds: 0
+        _lane: 0
+        _kind: 1
+        _swipeDirections: 
+      - _timingInSeconds: 4.838
+        _holdDurationSeconds: 0
+        _lane: 0
+        _kind: 0
+        _swipeDirections: 
+      - _timingInSeconds: 5.23
+        _holdDurationSeconds: 0
+        _lane: 0
+        _kind: 1
+        _swipeDirections: 
+      - _timingInSeconds: 5.55
+        _holdDurationSeconds: 0
+        _lane: 0
+        _kind: 0
+        _swipeDirections: 
+      - _timingInSeconds: 5.93
+        _holdDurationSeconds: 0
+        _lane: 0
+        _kind: 1
+        _swipeDirections: 
+      _legacyVariantJingleClip: {fileID: 0}
+    - _qteCombinedClip: {fileID: 8300000, guid: b82d1def667a4b228dff394b2f5a352d, type: 3}
+      _noteScrollDurationSeconds: 1.162
+      _jingleTimelineOffsetSeconds: 0
+      _qteTimings:
+      - _timingInSeconds: 1.338
+        _holdDurationSeconds: 0
+        _lane: 0
+        _kind: 0
+        _swipeDirections: 
+      - _timingInSeconds: 1.613
+        _holdDurationSeconds: 0.31
+        _lane: 0
+        _kind: 2
+        _swipeDirections: 
+      - _timingInSeconds: 2.414
+        _holdDurationSeconds: 0
+        _lane: 0
+        _kind: 1
+        _swipeDirections: 
+      - _timingInSeconds: 2.717
+        _holdDurationSeconds: 0
+        _lane: 0
+        _kind: 0
+        _swipeDirections: 
+      - _timingInSeconds: 3.116
+        _holdDurationSeconds: 0
+        _lane: 0
+        _kind: 1
+        _swipeDirections: 
+      - _timingInSeconds: 3.617
+        _holdDurationSeconds: 0
+        _lane: 0
+        _kind: 0
+        _swipeDirections: 
+      - _timingInSeconds: 4.024
+        _holdDurationSeconds: 0
+        _lane: 0
+        _kind: 1
+        _swipeDirections: 
+      - _timingInSeconds: 4.45
+        _holdDurationSeconds: 0
+        _lane: 0
+        _kind: 0
+        _swipeDirections: 
+      - _timingInSeconds: 4.72
+        _holdDurationSeconds: 0
+        _lane: 0
+        _kind: 1
+        _swipeDirections: 
+      - _timingInSeconds: 5.12
+        _holdDurationSeconds: 0.55
+        _lane: 0
+        _kind: 2
+        _swipeDirections: 
+      _legacyVariantJingleClip: {fileID: 0}
+  _legacyJingleClip: {fileID: 0}
+  _legacyQteCombinedClip: {fileID: 0}
+  _legacyJingleTimelineOffsetSeconds: 0
+  _legacyQteTimings: []
+  _legacyNoteScrollDurationSeconds: 0
+  _attackTrailSettings:
+    _trailPrefab: {fileID: 6942956713703532187, guid: 80abcabaf8280cd4e9c2a5bbe2387b0c, type: 3}
+    _speed: 18
+    _durationMin: 0
+    _durationMax: 0
+    _pathEase: 5
+    _scaleMin: 1
+    _scaleMax: 1
+    _destroyDelay: 0
+    _hitVfxPrefab: {fileID: 6011934746741069402, guid: 2a2a19ba2eb3f8c40bea2321f021deee, type: 3}
+    _hitVfxDestroyDelay: 1.26

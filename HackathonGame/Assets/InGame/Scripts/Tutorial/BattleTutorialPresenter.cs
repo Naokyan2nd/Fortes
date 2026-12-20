@@ -6,12 +6,15 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// ウェーブ設定に基づきチュートリアルポップアップを順次表示する。
+/// ウェーブ設定に基づきチュートリアルを順次表示する（会話があるステップは案内役との会話、無ければポップアップ）。
 /// </summary>
 public sealed class BattleTutorialPresenter : MonoBehaviour
 {
     [SerializeField]
     private BattleTutorialPopupView _popupView;
+
+    [SerializeField]
+    private TutorialDialogueView _dialogueView;
 
     [SerializeField]
     private BattleTutorialOpeningView _openingView;
@@ -21,6 +24,13 @@ public sealed class BattleTutorialPresenter : MonoBehaviour
 
     [SerializeField]
     private InGameManager _inGameManager;
+
+    private static readonly TutorialDialogueLine[] RetryDialogue =
+    {
+        TutorialDialogueLine.Create(TutorialSpeaker.Guide, GuideExpression.Worried, "HPが0になっちゃった……。"),
+        TutorialDialogueLine.Create(TutorialSpeaker.Heroine, GuideExpression.Worried, "……油断した。"),
+        TutorialDialogueLine.Create(TutorialSpeaker.Guide, GuideExpression.Normal, "回復や残響を上手に使って、もう一度挑戦してみよう！"),
+    };
 
     private void Awake()
     {
@@ -37,6 +47,11 @@ public sealed class BattleTutorialPresenter : MonoBehaviour
         if (_popupView == null && SceneManager.GetActiveScene().name == SceneNames.InGameTutorial)
         {
             _popupView = BattleTutorialUiFactory.CreatePopupUnderCanvas(null);
+        }
+
+        if (_dialogueView == null)
+        {
+            _dialogueView = FindFirstObjectByType<TutorialDialogueView>(FindObjectsInactive.Include);
         }
 
         if (_openingView == null)
@@ -80,7 +95,10 @@ public sealed class BattleTutorialPresenter : MonoBehaviour
         _commandFocusOverlay.Hide();
     }
 
-    /// <summary>チュートリアル入場時の WARNING オープニング（黒画面 → フェードアウト）。</summary>
+    /// <summary>
+    /// チュートリアル入場時の黒画面を明ける。ノイズ出現の導入はタイトルのプロローグで済んでいるので、
+    /// 旧 WARNING 文言は出さずにフェードアウトだけ行う。
+    /// </summary>
     public async UniTask PlayOpeningWarningAsync(CancellationToken token)
     {
         if (_openingView == null)
@@ -95,7 +113,7 @@ public sealed class BattleTutorialPresenter : MonoBehaviour
 
         try
         {
-            await _openingView.PlayAsync(token);
+            await _openingView.FadeOutAsync(0.5f, token);
         }
         finally
         {
@@ -111,7 +129,7 @@ public sealed class BattleTutorialPresenter : MonoBehaviour
         WaveTutorialMoment moment,
         CancellationToken token)
     {
-        if (wave == null || _popupView == null)
+        if (wave == null || (_popupView == null && _dialogueView == null))
         {
             return;
         }
@@ -142,7 +160,14 @@ public sealed class BattleTutorialPresenter : MonoBehaviour
                 bool isLast = i == steps.Count - 1;
                 try
                 {
-                    await _popupView.ShowStepAsync(step, isLast, token);
+                    if (step.HasDialogue && _dialogueView != null)
+                    {
+                        await _dialogueView.PlayStepAsync(step, token);
+                    }
+                    else if (_popupView != null)
+                    {
+                        await _popupView.ShowStepAsync(step, isLast, token);
+                    }
                 }
                 catch (OperationCanceledException) when (token.IsCancellationRequested)
                 {
@@ -160,6 +185,34 @@ public sealed class BattleTutorialPresenter : MonoBehaviour
             {
                 _inGameManager.SetBattleInputBlocked(false);
             }
+        }
+    }
+
+    /// <summary>チュートリアル戦闘で敗北したとき、リトライを促す（会話を送り切る／ボタン押下で完了）。</summary>
+    public async UniTask ShowRetryPromptAsync(CancellationToken token)
+    {
+        if (_dialogueView != null)
+        {
+            await _dialogueView.PlayAsync(RetryDialogue, null, token);
+            return;
+        }
+
+        if (_popupView == null)
+        {
+            return;
+        }
+
+        BattleTutorialStepSO step = BattleTutorialStepSO.CreateRuntime(
+            "tutorial_retry",
+            "【敗北…】",
+            "HPが0になってしまいました。\n回復や残響を上手に使って、もう一度挑戦してみましょう！");
+        try
+        {
+            await _popupView.ShowStepAsync(step, true, token, "リトライ");
+        }
+        finally
+        {
+            Destroy(step);
         }
     }
 

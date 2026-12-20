@@ -39,6 +39,52 @@ MonoBehaviour:
     - _timingInSeconds: 3.229
     - _timingInSeconds: 3.46
     _legacyVariantJingleClip: {fileID: 0}
+  _cdQteVariantSets:
+  - _cd: {fileID: 11400000, guid: f8a9b0c1d2e354f6a7b8c9d0e1f2a3b4, type: 2}
+    _qteVariants:
+    - _qteCombinedClip: {fileID: 8300000, guid: 4acf27cfed0d4d46acba9229ac465626, type: 3}
+      _noteScrollDurationSeconds: 1.162
+      _jingleTimelineOffsetSeconds: 0
+      _qteTimings:
+      - _timingInSeconds: 1.338
+        _holdDurationSeconds: 0
+        _lane: 0
+      - _timingInSeconds: 1.639
+        _holdDurationSeconds: 0
+        _lane: 0
+      - _timingInSeconds: 1.905
+        _holdDurationSeconds: 0
+        _lane: 0
+      - _timingInSeconds: 2.214
+        _holdDurationSeconds: 0
+        _lane: 0
+      - _timingInSeconds: 2.521
+        _holdDurationSeconds: 0
+        _lane: 0
+      - _timingInSeconds: 2.934
+        _holdDurationSeconds: 0
+        _lane: 0
+      _legacyVariantJingleClip: {fileID: 0}
+    - _qteCombinedClip: {fileID: 8300000, guid: bc5b3554f0694e5a8996b32390d4ed51, type: 3}
+      _noteScrollDurationSeconds: 1.162
+      _jingleTimelineOffsetSeconds: 0
+      _qteTimings:
+      - _timingInSeconds: 1.228
+        _holdDurationSeconds: 0
+        _lane: 0
+      - _timingInSeconds: 1.625
+        _holdDurationSeconds: 0
+        _lane: 0
+      - _timingInSeconds: 2.026
+        _holdDurationSeconds: 0
+        _lane: 0
+      - _timingInSeconds: 2.425
+        _holdDurationSeconds: 0
+        _lane: 0
+      - _timingInSeconds: 2.825
+        _holdDurationSeconds: 0
+        _lane: 0
+      _legacyVariantJingleClip: {fileID: 0}
   _legacyJingleClip: {fileID: 0}
   _legacyQteCombinedClip: {fileID: 0}
   _legacyJingleTimelineOffsetSeconds: 0

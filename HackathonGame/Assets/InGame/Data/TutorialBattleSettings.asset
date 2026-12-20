@@ -18,5 +18,5 @@ MonoBehaviour:
   _qteGoodMultiplier: 1.1
   _qteMissMultiplier: 1
   _allPerfectHealBonusMultiplier: 2
-  _tutorialPlayerDamageCapPerHit: 10
+  _tutorialPlayerDamageCapPerHit: 0
   _victoryExp: 0

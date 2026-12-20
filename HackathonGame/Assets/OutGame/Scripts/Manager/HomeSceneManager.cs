@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Serialization;
 using UnityEngine.UI;
@@ -14,6 +15,7 @@ public class HomeSceneManager : MonoBehaviour
     [SerializeField] private Button toScanButton;             // スキャン画面へボタン
     [SerializeField] private Button toOutfitButton;        // 戦闘前装備画面へボタン
     [SerializeField] private Button toCraftButton;         // アイテム合成画面へボタン
+    [SerializeField] private Button toNoiseBookButton;     // ノイズ図鑑画面へボタン（任意）
     [Tooltip("Child of ToScanButton. Auto-finds object named Countdown when unset.")]
     [SerializeField] private TMP_Text battleCountdownText;
 
@@ -39,11 +41,21 @@ public class HomeSceneManager : MonoBehaviour
     [SerializeField] private UIRectScaleInAnimator playDistancePopupScaleInAnimator;
     [SerializeField] private float playDistancePopupScaleInDuration = 0.35f;
     [SerializeField] [Range(1f, 6f)] private float playDistancePopupScaleInEaseOutPower = 3f;
+    [Tooltip("距離カウントアップ中のめくり SE。未設定なら Resources/HomeDistanceFlipSe。")]
+    [SerializeField] private AudioClip distanceFlipSe;
+    [SerializeField] [Range(0f, 1f)] private float distanceFlipSeVolume = 0.8f;
+    [Tooltip("カウントアップ全体で鳴らす回数。数値の進み（イーズアウト）に合わせて間隔が広がっていく。")]
+    [SerializeField] [Min(1)] private int distanceFlipTickCount = 30;
+    [SerializeField] [Range(0f, 0.3f)] private float distanceFlipPitchJitter = 0.06f;
 
     [Header("First Day After Popup")]
     [Tooltip("Home Canvas > FirstDayAfterPopup. Shown once after the first play-distance popup Exit.")]
     [SerializeField] private GameObject firstDayAfterPopupRoot;
     [SerializeField] private Button firstDayAfterPopupBackgroundButton;
+
+    [Header("Home Intro Dialogue")]
+    [Tooltip("初回の紹介を主人公とレコの会話で行う。設定時は紹介ポップアップと初回の「今日の距離」ポップアップを出さない。")]
+    [SerializeField] private HomeIntroDialogueView homeIntroDialogue;
 
     [Header("Distance Gauge On Battle (after popup)")]
     [Tooltip("Home Canvas > DistanceGaugeOnBattle (not under ToScanButton). Auto-finds by name when unset.")]
@@ -97,6 +109,8 @@ public class HomeSceneManager : MonoBehaviour
     [SerializeField] private float navButtonOutfitSlideDurationScale = 1.15f;
     [Tooltip("Craft slide duration = Stage duration × this (> Outfit scale recommended).")]
     [SerializeField] private float navButtonCraftSlideDurationScale = 1.3f;
+    [SerializeField] private float navButtonNoiseBookSlideStartDelay = 0.24f;
+    [SerializeField] private float navButtonNoiseBookSlideDurationScale = 1.3f;
     [Tooltip("Ease-out on slide-in. Higher = faster approach, slower stop at rest position.")]
     [SerializeField] [Range(1f, 10f)] private float navButtonSlideInEaseOutPower = 3f;
 
@@ -105,15 +119,20 @@ public class HomeSceneManager : MonoBehaviour
     [SerializeField] private AudioClip uiButtonClickClip;
     [SerializeField] [Range(0f, 1f)] private float uiButtonClickVolume = 1f;
 
-    [Header("Level Gauge Secret Debug Tap")]
-    [Tooltip("On: rapidly tap LevelGauge to open DistanceDebugScene.")]
-    [SerializeField] private bool enableLevelGaugeSecretDistanceDebugTap;
-    [SerializeField] private int levelGaugeSecretTapCountRequired = 10;
-    [SerializeField] private float levelGaugeSecretTapWindowSeconds = 2f;
+    [Header("Credits Secret Debug Tap")]
+    [Tooltip("On: on the credits screen (Home menu), rapidly tap the top-left corner of the credits card to open the secret menu (restart in Normal mode, distance debug).")]
+    [FormerlySerializedAs("enableLevelGaugeSecretDistanceDebugTap")]
+    [SerializeField] private bool enableCreditsSecretDistanceDebugTap;
+    [FormerlySerializedAs("levelGaugeSecretTapCountRequired")]
+    [SerializeField] private int creditsSecretTapCountRequired = 10;
+    [FormerlySerializedAs("levelGaugeSecretTapWindowSeconds")]
+    [SerializeField] private float creditsSecretTapWindowSeconds = 2f;
 
     [Header("Level Gauge Slide-In (from left)")]
     [Tooltip("Home > LevelGauge. Auto-resolved from ExpSlotPivot parent when unset.")]
     [SerializeField] private RectTransform levelGaugeRect;
+    [Tooltip("On: reskin LevelGauge in the Reco (turntable) style at runtime; tapping it shows Reco's face. Off: original art.")]
+    [SerializeField] private bool useRecoStyleLevelGauge = true;
     [SerializeField] private float levelGaugeSlideInOffsetX = 1400f;
     [SerializeField] private float levelGaugeSlideInDuration = 0.6f;
     [SerializeField] [Range(1f, 10f)] private float levelGaugeSlideInEaseOutPower = 3f;
@@ -190,6 +209,9 @@ public class HomeSceneManager : MonoBehaviour
     [Tooltip("Total Z rotation (degrees) during entry. Sign follows Rotate Clockwise when enabled.")]
     [SerializeField] private float cdEntrySpinDegrees = 420f;
     [SerializeField] [Range(1f, 10f)] private float cdEntryEaseOutPower = 3f;
+    [Tooltip("Size of the Reco turntable behind the CD. 1 = platter matches the CD; smaller lets the CD overhang.")]
+    [SerializeField] [Range(0.4f, 1.2f)] private float homeCdRecoScale = 1f;
+    RecoVolumeKnob cdRecoVolumeKnob;
 
     [Header("Album (equipped CD visuals)")]
     [Tooltip("Home > Album. Shows StarterCD or BetterCD from equipped CD. Auto-resolved by name when unset.")]
@@ -208,6 +230,12 @@ public class HomeSceneManager : MonoBehaviour
     [SerializeField] private bool animateCharacterFadeInOnHome = true;
     [SerializeField] private float characterFadeInDuration = 1.2f;
     [SerializeField] private float characterFadeInStartDelay = 0.2f;
+    [Tooltip("Idle breathe + tap reactions on Character. Added at runtime when missing.")]
+    [SerializeField] private bool enableHomeCharacterTapReaction = true;
+    [Tooltip("Live2D-style layered animation per outfit variant (Resources/HomeCharacterLive/<variant>). Added at runtime when missing.")]
+    [SerializeField] private bool enableHomeCharacterLiveRig = true;
+    [Tooltip("Ripple effect at every screen press; the live character looks at it. Added at runtime when missing.")]
+    [SerializeField] private bool enableHomeTapEffect = true;
 
     [Header("Home BGM (sync with rotating CD)")]
     [Tooltip("Pitch when the CD spins at the configured base speed.")]
@@ -248,6 +276,15 @@ public class HomeSceneManager : MonoBehaviour
     private Coroutine homeEntryCdSlideCoroutine;
     private Coroutine homeEntryAlbumSlideCoroutine;
     private Coroutine homeEntryCharacterFadeCoroutine;
+    private Coroutine homeEntryCountdownFadeCoroutine;
+
+    /// <summary>
+    /// 初回: 進場アニメーション → 紹介（FirstDayAfterPopup）→ 今日の距離ポップアップ の順で見せる。
+    /// </summary>
+    private bool _firstLaunchIntroBeforeDistancePopup;
+    private bool _homeIntroDialoguePlaying;
+    const float HomeIntroDialogueStartDelaySeconds = 0.6f;
+    private float battleCountdownEntryAlpha = 1f;
     private bool isRotatingUiEntryAnimating;
     private bool homeCharacterColorCached;
     private Color homeCharacterRestColor;
@@ -259,6 +296,8 @@ public class HomeSceneManager : MonoBehaviour
     private Vector2 toScanButtonRestPosition;
     private Vector2 toOutfitButtonRestPosition;
     private Vector2 toCraftButtonRestPosition;
+    private Vector2 toNoiseBookButtonRestPosition;
+    private bool toNoiseBookButtonRestPositionCached;
     private CanvasGroup toScanButtonCanvasGroup;
     private Transform toScanDistanceGaugeRoot;
     private Vector3 toScanButtonRestLocalScale = Vector3.one;
@@ -266,6 +305,9 @@ public class HomeSceneManager : MonoBehaviour
     private bool levelGaugeRestPositionCached;
     private Vector2 levelGaugeRestPosition;
     private HomeLevelGaugeSecretDebugTap levelGaugeSecretDebugTap;
+    private int _creditsSecretTapCount;
+    private float _creditsSecretTapWindowStart = -1f;
+    private HomeLevelGaugeNeon levelGaugeNeon;
 
     struct ExpSlotUnitInstance
     {
@@ -280,6 +322,10 @@ public class HomeSceneManager : MonoBehaviour
     string _playDistancePopupRefreshedForPendingDate;
     bool _firstDayAfterPopupGateActive;
     int _firstDayAfterPopupVisiblePanelIndex;
+    float _firstDayAfterPopupLastPageTime;
+
+    // 1 回のタップで 2 ページ進んでしまわないよう、ページ切り替え直後のタップは無視する
+    const float FirstDayAfterPopupPageDebounceSeconds = 0.35f;
     GameObject[] _firstDayAfterPopupPanels;
 
     const string PlayDistancePopupShownDatePrefsKey = "OutGame_PlayDistancePopup_ShownDate";
@@ -305,6 +351,19 @@ public class HomeSceneManager : MonoBehaviour
         CacheLevelGaugeRestPosition();
         BindLevelGaugeSecretDebugTap();
         EnsureExperienceDisplayReferences();
+        // スロットの複製より前に、メーターの絵をレコ風に差し替える（元の絵・オブジェクトはそのまま）
+        if (useRecoStyleLevelGauge)
+        {
+            HomeLevelGaugeRecoSkin.Apply(levelGaugeRect, emptySlotTemplate, filledSlotTemplate, expBarPivot,
+                levelDisplayText, expDisplayText);
+            // スロットをテーマ色のネオンに、レコード面に回る反射を（スロットは輪を作った後に描き直す）
+            levelGaugeNeon = HomeLevelGaugeNeon.Apply(levelGaugeRect, expSlotPivot, emptySlotTemplate);
+            if (expSlotRingBuilt)
+            {
+                StyleExpSlotsWithNeon();
+            }
+        }
+
         CacheRotatingUiRestState();
         ApplyHomeCharacterOutfitVisual();
         ResolveHomeCharacterImage();
@@ -357,11 +416,17 @@ public class HomeSceneManager : MonoBehaviour
         BindFirstDayAfterPopupUi();
         EnsureBattleCountdownReference();
         EnsureToScanButtonCanvasGroup();
+        EnsureHomeTapEffect();
 
         if (rotatingUi != null)
         {
             angularVelocity = GetBaseAngularVelocity();
         }
+
+        // CD をレコ（ターンテーブル）に載せる。Home では表情は貼らず、左上のつまみで BGM 音量を変えられる
+        CdRecoTurntable reco = CdRecoTurntable.Attach(rotatingUi, withFace: false,
+            bodyResource: CdRecoTurntable.HomeBodyResource, bodyScale: homeCdRecoScale, withVolumeKnob: true);
+        cdRecoVolumeKnob = reco != null ? reco.VolumeKnob : null;
 
         SyncDailyDistanceScheduleConfig();
         RefreshDistanceLabels();
@@ -411,6 +476,14 @@ public class HomeSceneManager : MonoBehaviour
                     SceneTransferManager.Instance.LoadNewScene(SceneNames.Craft)));
         }
 
+        if (toNoiseBookButton != null)
+        {
+            toNoiseBookButton.onClick.RemoveAllListeners();
+            toNoiseBookButton.onClick.AddListener(() =>
+                OnNavButtonClicked(toNoiseBookButton, () =>
+                    SceneTransferManager.Instance.LoadNewScene(SceneNames.NoiseBook)));
+        }
+
         EnsureNavButtonClickSound();
     }
 
@@ -419,6 +492,7 @@ public class HomeSceneManager : MonoBehaviour
         UIButtonClickSound.EnsureOnButton(toScanButton);
         UIButtonClickSound.EnsureOnButton(toOutfitButton);
         UIButtonClickSound.EnsureOnButton(toCraftButton);
+        UIButtonClickSound.EnsureOnButton(toNoiseBookButton);
     }
 
     void OnBackToTitleClicked()
@@ -455,6 +529,12 @@ public class HomeSceneManager : MonoBehaviour
             SceneTransferManager.Instance.LoadNewScene(scanOrStageScene));
     }
 
+    /// <summary>紹介ポップアップ・今日の距離ポップアップの表示中など、Home の操作を受け付けない状態か。</summary>
+    public bool IsHomeInputBlocked => IsHomeNavigationBlockedByPlayDistancePopup();
+
+    /// <summary>初回のレコとの会話中か（背景以外の UI はまだ出さない）。</summary>
+    public bool IsHomeIntroDialoguePlaying => _homeIntroDialoguePlaying;
+
     bool IsHomeNavigationBlockedByPlayDistancePopup()
     {
         return _playDistancePopupGateActive
@@ -471,11 +551,13 @@ public class HomeSceneManager : MonoBehaviour
             ApplyHomeNavButtonBlockedPresentation(toDistanceDebugButton, true);
             ApplyHomeNavButtonBlockedPresentation(toOutfitButton, true);
             ApplyHomeNavButtonBlockedPresentation(toCraftButton, true);
+            ApplyHomeNavButtonBlockedPresentation(toNoiseBookButton, true);
 
             SetHomeButtonInteractable(backToTitleButton, false);
             SetHomeButtonInteractable(toDistanceDebugButton, false);
             SetHomeButtonInteractable(toOutfitButton, false);
             SetHomeButtonInteractable(toCraftButton, false);
+            SetHomeButtonInteractable(toNoiseBookButton, false);
         }
         else
         {
@@ -485,6 +567,7 @@ public class HomeSceneManager : MonoBehaviour
             SetHomeButtonInteractable(toDistanceDebugButton, true);
             SetHomeButtonInteractable(toOutfitButton, true);
             SetHomeButtonInteractable(toCraftButton, true);
+            SetHomeButtonInteractable(toNoiseBookButton, true);
         }
 
         if (toScanButton != null)
@@ -607,6 +690,7 @@ public class HomeSceneManager : MonoBehaviour
 
         RefreshNavButtonVisualIfDimmed(toOutfitButton);
         RefreshNavButtonVisualIfDimmed(toCraftButton);
+        RefreshNavButtonVisualIfDimmed(toNoiseBookButton);
     }
 
     static void RefreshNavButtonVisualIfDimmed(Button button)
@@ -681,6 +765,7 @@ public class HomeSceneManager : MonoBehaviour
         RestoreHomeNavButtonVisual(toDistanceDebugButton);
         RestoreHomeNavButtonVisual(toOutfitButton);
         RestoreHomeNavButtonVisual(toCraftButton);
+        RestoreHomeNavButtonVisual(toNoiseBookButton);
     }
 
     void SetLevelGaugeRaycastBlocked(bool blocked)
@@ -716,11 +801,9 @@ public class HomeSceneManager : MonoBehaviour
 
         EnsureLevelGaugeReceivesPointerClicks();
 
-        levelGaugeSecretDebugTap.Configure(
-            enableLevelGaugeSecretDistanceDebugTap,
-            levelGaugeSecretTapCountRequired,
-            levelGaugeSecretTapWindowSeconds,
-            OnLevelGaugeSecretDistanceDebugTapTriggered);
+        // 隠しの距離デバッグ入口はクレジット画面（左上の隅の連打）へ移した。
+        // ここではメーターの子の絵のタップをレコの表情へ届けるためだけに使う（連打しても何も開かない）
+        levelGaugeSecretDebugTap.Configure(true, 1, 1f, null);
     }
 
     void EnsureLevelGaugeReceivesPointerClicks()
@@ -737,20 +820,32 @@ public class HomeSceneManager : MonoBehaviour
         }
     }
 
-    void OnLevelGaugeSecretDistanceDebugTapTriggered()
+    /// <summary>
+    /// クレジットのカードの左上の隅がタップされた。短い時間に規定回数タップされたら隠しメニューを開く。
+    /// </summary>
+    public void RegisterCreditsSecretCornerTap()
     {
-        if (!enableLevelGaugeSecretDistanceDebugTap)
+        if (!enableCreditsSecretDistanceDebugTap)
         {
             return;
         }
 
-        OnToDistanceDebugClicked();
-    }
+        float now = Time.unscaledTime;
+        if (_creditsSecretTapWindowStart < 0f || now - _creditsSecretTapWindowStart > creditsSecretTapWindowSeconds)
+        {
+            _creditsSecretTapWindowStart = now;
+            _creditsSecretTapCount = 0;
+        }
 
-    /// <summary>Inspector toggle change while playing.</summary>
-    public void RefreshLevelGaugeSecretDebugTapBinding()
-    {
-        BindLevelGaugeSecretDebugTap();
+        _creditsSecretTapCount++;
+        if (_creditsSecretTapCount < Mathf.Max(1, creditsSecretTapCountRequired))
+        {
+            return;
+        }
+
+        _creditsSecretTapCount = 0;
+        _creditsSecretTapWindowStart = -1f;
+        SecretMenuView.Show();
     }
 
     void OnEnable()
@@ -802,9 +897,28 @@ public class HomeSceneManager : MonoBehaviour
         SyncCombatStatsDebugOverride();
         HomeDailyDistanceSchedule.DailyRolloverApplied += OnDailyDistanceRolloverApplied;
         SyncDailyDistanceScheduleConfig();
+        _firstLaunchIntroBeforeDistancePopup = useDailyDistanceSchedule
+            && ShouldOfferFirstDayAfterPopup()
+            && ShouldOfferPlayDistancePopupToday();
         ConfigurePlayDistancePopupForScheduleOnEnter();
-        TryPresentPlayDistancePopupOnHomeEnter();
-        TryResumeFirstDayAfterPopupOnHomeEnter();
+        if (_firstLaunchIntroBeforeDistancePopup)
+        {
+            // 距離ポップアップは紹介の後に出すので、進場アニメーションを止めない。
+            // HUD の距離ゲージだけはポップアップを閉じるまで保留する。
+            _playDistancePopupGateActive = false;
+            ApplyPlayDistancePopupHomeInputBlock(false);
+            if (homeIntroDialogue != null)
+            {
+                // チュートリアル直後の初回は、背景だけの Home でレコとの会話を先に行い、
+                // 会話が終わってから進場アニメーションで UI を出す（進場はゲートが外れるまで待つ）。
+                PlayHomeIntroDialogueAsync().Forget();
+            }
+        }
+        else
+        {
+            TryPresentPlayDistancePopupOnHomeEnter();
+            TryResumeFirstDayAfterPopupOnHomeEnter();
+        }
 
         if (!s_homeDistanceHandledThisPlaySession)
         {
@@ -914,7 +1028,8 @@ public class HomeSceneManager : MonoBehaviour
 
     bool IsFirstDayAfterPopupBlockingCdSpin()
     {
-        return _firstDayAfterPopupGateActive || IsFirstDayAfterPopupOpen();
+        // レコとの会話中は CD を回し続けて BGM を流す（止めるのは紹介ポップアップのときだけ）
+        return (_firstDayAfterPopupGateActive && !_homeIntroDialoguePlaying) || IsFirstDayAfterPopupOpen();
     }
 
     void RotateContinuousUi()
@@ -924,11 +1039,18 @@ public class HomeSceneManager : MonoBehaviour
             return;
         }
 
-        if (IsHomeNavigationBlockedByPlayDistancePopup())
+        if (IsHomeNavigationBlockedByPlayDistancePopup() || OutGameMenuView.IsAnyPanelOpen)
         {
             if (isTouchingRotatingUi)
             {
                 EndRotatingUiTouch();
+            }
+
+            // 会話中・メニュー（クレジット）表示中は手で回せないが、自転は続けて BGM を止めない
+            if (_homeIntroDialoguePlaying || OutGameMenuView.IsAnyPanelOpen)
+            {
+                SpinRotatingUiAtBaseSpeed();
+                return;
             }
 
             angularVelocity = 0f;
@@ -940,6 +1062,11 @@ public class HomeSceneManager : MonoBehaviour
             return;
         }
 
+        SpinRotatingUiAtBaseSpeed();
+    }
+
+    void SpinRotatingUiAtBaseSpeed()
+    {
         float baseVelocity = GetBaseAngularVelocity();
         angularVelocity = Mathf.MoveTowards(angularVelocity, baseVelocity, returnToBaseSpeed * Time.deltaTime);
         rotatingUi.Rotate(0f, 0f, angularVelocity * Time.deltaTime);
@@ -1055,9 +1182,12 @@ public class HomeSceneManager : MonoBehaviour
         }
 
         float baseSpinSpeed = Mathf.Max(Mathf.Abs(GetBaseAngularVelocity()), 1f);
-        float spinSpeed = isTouchingRotatingUi
-            ? Mathf.Abs(dragAngularVelocityDegreesPerSecond)
-            : Mathf.Abs(angularVelocity);
+        // レコとの会話中は CD がまだ画面外でも、いつもの速さで BGM を流す
+        float spinSpeed = _homeIntroDialoguePlaying
+            ? baseSpinSpeed
+            : isTouchingRotatingUi
+                ? Mathf.Abs(dragAngularVelocityDegreesPerSecond)
+                : Mathf.Abs(angularVelocity);
 
         float targetPitch = spinSpeed <= pauseSpinSpeedThreshold
             ? 0f
@@ -1092,6 +1222,11 @@ public class HomeSceneManager : MonoBehaviour
 
     bool IsPointerOverRotatingUi(Vector2 screenPosition)
     {
+        if (cdRecoVolumeKnob != null && cdRecoVolumeKnob.IsPointerOverKnob(screenPosition))
+        {
+            return false;
+        }
+
         return RectTransformUtility.RectangleContainsScreenPoint(
             rotatingUi,
             screenPosition,
@@ -1329,7 +1464,7 @@ public class HomeSceneManager : MonoBehaviour
 
         if (battleCountdownText != null)
         {
-            battleCountdownText.alpha = 1f;
+            battleCountdownText.alpha = battleCountdownEntryAlpha;
         }
     }
 
@@ -1440,6 +1575,7 @@ public class HomeSceneManager : MonoBehaviour
 
         battleCountdownText.gameObject.SetActive(true);
         battleCountdownText.raycastTarget = false;
+        battleCountdownText.alpha = battleCountdownEntryAlpha;
         battleCountdownText.text = FormatRolloverCountdown(remaining);
     }
 
@@ -1973,6 +2109,11 @@ public class HomeSceneManager : MonoBehaviour
             return;
         }
 
+        if (_firstLaunchIntroBeforeDistancePopup)
+        {
+            return;
+        }
+
         if (IsPlayDistancePopupOpen() || IsPlayDistancePopupEntryAnimating())
         {
             return;
@@ -2237,7 +2378,7 @@ public class HomeSceneManager : MonoBehaviour
 
     void EnsureFirstDayAfterPopupPanelCache()
     {
-        if (_firstDayAfterPopupPanels != null && _firstDayAfterPopupPanels.Length == 5)
+        if (_firstDayAfterPopupPanels != null && _firstDayAfterPopupPanels.Length > 0)
         {
             return;
         }
@@ -2247,15 +2388,20 @@ public class HomeSceneManager : MonoBehaviour
             return;
         }
 
-        _firstDayAfterPopupPanels = new GameObject[5];
-        for (int panelIndex = 1; panelIndex <= 5; panelIndex++)
+        // Panel1, Panel2, … を連番が途切れるまで集める（紹介ページの追加に対応）
+        var panels = new List<GameObject>();
+        for (int panelIndex = 1; ; panelIndex++)
         {
             Transform panelTransform = firstDayAfterPopupRoot.transform.Find($"Panel{panelIndex}");
-            if (panelTransform != null)
+            if (panelTransform == null)
             {
-                _firstDayAfterPopupPanels[panelIndex - 1] = panelTransform.gameObject;
+                break;
             }
+
+            panels.Add(panelTransform.gameObject);
         }
+
+        _firstDayAfterPopupPanels = panels.ToArray();
     }
 
     void BindFirstDayAfterPopupUi()
@@ -2279,6 +2425,12 @@ public class HomeSceneManager : MonoBehaviour
 
     void TryPresentFirstDayAfterPopup()
     {
+        if (homeIntroDialogue != null)
+        {
+            PlayHomeIntroDialogueAsync().Forget();
+            return;
+        }
+
         EnsureFirstDayAfterPopupReferences();
         if (firstDayAfterPopupRoot == null)
         {
@@ -2287,6 +2439,7 @@ public class HomeSceneManager : MonoBehaviour
 
         _firstDayAfterPopupGateActive = true;
         _firstDayAfterPopupVisiblePanelIndex = 1;
+        _firstDayAfterPopupLastPageTime = Time.unscaledTime;
         _deferHudGaugeEntryUntilPopupDismissed = true;
         distanceGaugeOnBattlePendingSlideIn = ShouldSlideInDistanceGaugeOnBattleAfterPopup();
         if (distanceGaugeOnBattlePendingSlideIn)
@@ -2299,6 +2452,54 @@ public class HomeSceneManager : MonoBehaviour
         firstDayAfterPopupRoot.SetActive(true);
         firstDayAfterPopupRoot.transform.SetAsLastSibling();
         SetFirstDayAfterPopupPanelVisible(_firstDayAfterPopupVisiblePanelIndex);
+    }
+
+    /// <summary>
+    /// 紹介ポップアップの代わりに、主人公とレコの会話で仕組みと初回プレゼントの距離を説明する。
+    /// 会話で距離も伝えるので、初回の「今日の距離」ポップアップは表示済み扱いにする。
+    /// </summary>
+    async UniTaskVoid PlayHomeIntroDialogueAsync()
+    {
+        if (_homeIntroDialoguePlaying)
+        {
+            return;
+        }
+
+        _homeIntroDialoguePlaying = true;
+        _firstDayAfterPopupGateActive = true;
+        _deferHudGaugeEntryUntilPopupDismissed = true;
+        distanceGaugeOnBattlePendingSlideIn = ShouldSlideInDistanceGaugeOnBattleAfterPopup();
+        if (distanceGaugeOnBattlePendingSlideIn)
+        {
+            PrepareDistanceGaugeOnBattleOffScreen();
+        }
+
+        ApplyPlayDistancePopupHomeInputBlock(true);
+        try
+        {
+            // シーン切り替えの暗転が明けてから話し始める
+            await UniTask.Delay(TimeSpan.FromSeconds(HomeIntroDialogueStartDelaySeconds), DelayType.UnscaledDeltaTime,
+                cancellationToken: destroyCancellationToken);
+            await homeIntroDialogue.PlayAsync(
+                firstPlayGivenDistanceMeters,
+                OutGameScanNoiseRevealCount.MetersPerNoise,
+                destroyCancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        finally
+        {
+            _homeIntroDialoguePlaying = false;
+        }
+
+        MarkFirstDayAfterPopupCompleted();
+        MarkPlayDistancePopupShownToday();
+        _playDistancePopupRefreshedForPendingDate = null;
+        _firstLaunchIntroBeforeDistancePopup = false;
+        _playDistancePopupGateActive = false;
+        DismissFirstDayAfterPopup();
     }
 
     void ConfigureFirstDayAfterPopupPanelRaycasts(bool panelsBlockRaycasts)
@@ -2354,7 +2555,13 @@ public class HomeSceneManager : MonoBehaviour
             return;
         }
 
-        if (_firstDayAfterPopupVisiblePanelIndex < 5)
+        if (Time.unscaledTime - _firstDayAfterPopupLastPageTime < FirstDayAfterPopupPageDebounceSeconds)
+        {
+            return;
+        }
+
+        _firstDayAfterPopupLastPageTime = Time.unscaledTime;
+        if (_firstDayAfterPopupPanels != null && _firstDayAfterPopupVisiblePanelIndex < _firstDayAfterPopupPanels.Length)
         {
             _firstDayAfterPopupVisiblePanelIndex++;
             SetFirstDayAfterPopupPanelVisible(_firstDayAfterPopupVisiblePanelIndex);
@@ -2368,11 +2575,23 @@ public class HomeSceneManager : MonoBehaviour
     void DismissFirstDayAfterPopup()
     {
         _firstDayAfterPopupGateActive = false;
-        _deferHudGaugeEntryUntilPopupDismissed = false;
         HideFirstDayAfterPopup();
         ApplyPlayDistancePopupHomeInputBlock(false);
         RefreshToScanButtonState();
         RefreshSecondaryHomeNavButtonVisuals();
+
+        if (_firstLaunchIntroBeforeDistancePopup)
+        {
+            // 初回: 紹介の後に今日の距離ポップアップ。閉じた時に距離ゲージを開始する。
+            _firstLaunchIntroBeforeDistancePopup = false;
+            if (ShouldOfferPlayDistancePopupToday())
+            {
+                TryOpenPlayDistancePopupWithAnimation();
+                return;
+            }
+        }
+
+        _deferHudGaugeEntryUntilPopupDismissed = false;
         StartPostPopupDistanceGaugeOnBattleSequence();
     }
 
@@ -2759,6 +2978,9 @@ public class HomeSceneManager : MonoBehaviour
         }
 
         ResetPopupDistanceDisplayToZero();
+        bool playFlip = targetMeters >= 1f;
+        int flipCount = Mathf.Max(1, distanceFlipTickCount);
+        int lastFlipIndex = 0;
         float elapsed = 0f;
         while (elapsed < duration)
         {
@@ -2767,11 +2989,68 @@ public class HomeSceneManager : MonoBehaviour
             float eased = EvaluateGaugeEntryAnimation(t);
             float animatedMeters = targetMeters * eased;
             totalDistanceDisplayText.text = FormatDistanceMeters(animatedMeters);
+
+            // 数値が一定量進むごとに 1 回鳴らす（フレームごとだと鳴りすぎるため）
+            int flipIndex = Mathf.FloorToInt(eased * flipCount);
+            if (playFlip && flipIndex > lastFlipIndex)
+            {
+                lastFlipIndex = flipIndex;
+                if (IsPlayDistancePopupVisibleToPlayer())
+                {
+                    PlayDistanceFlipSe();
+                }
+            }
+
             yield return null;
         }
 
         totalDistanceDisplayText.text = FormatDistanceMeters(targetMeters);
+        if (playFlip && lastFlipIndex < flipCount && IsPlayDistancePopupVisibleToPlayer())
+        {
+            PlayDistanceFlipSe();
+        }
+
         popupDistanceEntryCoroutine = null;
+    }
+
+    AudioSource _distanceFlipSource;
+
+    /// <summary>
+    /// 距離ポップアップが実際に見えているか（裏で数値だけ準備している間や、紹介ポップアップに隠れている間は false）。
+    /// </summary>
+    bool IsPlayDistancePopupVisibleToPlayer()
+    {
+        if (playDistancePopupRoot == null || !playDistancePopupRoot.activeInHierarchy || IsFirstDayAfterPopupOpen())
+        {
+            return false;
+        }
+
+        // 拡大演出の開始前（scale 0）は見えていない
+        return playDistancePopupRoot.transform.localScale.x > 0.05f;
+    }
+
+    void PlayDistanceFlipSe()
+    {
+        if (distanceFlipSe == null)
+        {
+            distanceFlipSe = Resources.Load<AudioClip>("HomeDistanceFlipSe");
+            if (distanceFlipSe == null)
+            {
+                return;
+            }
+        }
+
+        if (_distanceFlipSource == null)
+        {
+            _distanceFlipSource = gameObject.AddComponent<AudioSource>();
+            _distanceFlipSource.playOnAwake = false;
+            _distanceFlipSource.loop = false;
+            _distanceFlipSource.spatialBlend = 0f;
+        }
+
+        // 毎回わずかに音程を揺らして機械的な連打に聞こえないようにする
+        _distanceFlipSource.pitch = 1f + UnityEngine.Random.Range(-distanceFlipPitchJitter, distanceFlipPitchJitter);
+        _distanceFlipSource.PlayOneShot(distanceFlipSe, distanceFlipSeVolume * GameAudioSettings.SeVolume.CurrentValue);
     }
 
     IEnumerator AnimateExperienceGaugesOnEntry()
@@ -2892,6 +3171,7 @@ public class HomeSceneManager : MonoBehaviour
         EnsureButtonPressFeedback(toScanButton);
         EnsureButtonPressFeedback(toOutfitButton);
         EnsureButtonPressFeedback(toCraftButton);
+        EnsureButtonPressFeedback(toNoiseBookButton);
     }
 
     static void EnsureButtonPressFeedback(Button button)
@@ -2909,7 +3189,7 @@ public class HomeSceneManager : MonoBehaviour
 
     void OnNavButtonClicked(Button button, Action navigate)
     {
-        if (_navButtonClickHandling || IsHomeNavigationBlockedByPlayDistancePopup())
+        if (_navButtonClickHandling || IsHomeNavigationBlockedByPlayDistancePopup() || OutGameMenuView.IsAnyPanelOpen)
         {
             return;
         }
@@ -2942,6 +3222,8 @@ public class HomeSceneManager : MonoBehaviour
         bool hasScan = TryCacheButtonRestPosition(toScanButton, ref toScanButtonRestPosition);
         bool hasOutfit = TryCacheButtonRestPosition(toOutfitButton, ref toOutfitButtonRestPosition);
         bool hasCraft = TryCacheButtonRestPosition(toCraftButton, ref toCraftButtonRestPosition);
+        // 図鑑ボタンは任意のため、既存 3 ボタンのキャッシュ成否には含めない
+        toNoiseBookButtonRestPositionCached = TryCacheButtonRestPosition(toNoiseBookButton, ref toNoiseBookButtonRestPosition);
         navButtonRestPositionsCached = hasScan && hasOutfit && hasCraft;
     }
 
@@ -3006,6 +3288,13 @@ public class HomeSceneManager : MonoBehaviour
             homeEntryCharacterFadeCoroutine = null;
         }
 
+        if (homeEntryCountdownFadeCoroutine != null)
+        {
+            StopCoroutine(homeEntryCountdownFadeCoroutine);
+            homeEntryCountdownFadeCoroutine = null;
+        }
+
+        SetBattleCountdownEntryAlpha(1f);
         isRotatingUiEntryAnimating = false;
         SnapNavButtonsToRestPositions();
         SnapLevelGaugeToRestPosition();
@@ -3057,11 +3346,27 @@ public class HomeSceneManager : MonoBehaviour
             SnapHomeCharacterToRestColor();
         }
 
+        // 期限カウントダウンも進場アニメーションと一緒に表示する（ポップアップ中は隠す）。
+        SetBattleCountdownEntryAlpha(0f);
+
+        // 今日の距離ポップアップを先に見せ、閉じてから他の進場アニメーションを始める。
+        bool waitedForDistancePopup = IsHomeEntryBlockedByDistancePopup();
+        if (waitedForDistancePopup)
+        {
+            PrepareHomeEntryElementsOffScreen(navSlide != null, levelGaugeSlide != null, albumSlide != null);
+            while (IsHomeEntryBlockedByDistancePopup())
+            {
+                yield return null;
+            }
+        }
+
+        homeEntryCountdownFadeCoroutine = StartCoroutine(FadeInBattleCountdownOnEntry());
+
         bool deferGaugeEntryUntilLevelGaugeSlideDone = levelGaugeSlide != null
             && revealEmptySlotsDuringLevelGaugeSlide;
         if (!deferGaugeEntryUntilLevelGaugeSlideDone)
         {
-            TryStartHomeEntryGaugeAnimations();
+            StartHomeEntryGaugeAnimationsAfterPopup(waitedForDistancePopup);
         }
 
         bool navSlideDone = navSlide == null;
@@ -3105,7 +3410,12 @@ public class HomeSceneManager : MonoBehaviour
 
         if (deferGaugeEntryUntilLevelGaugeSlideDone)
         {
-            TryStartHomeEntryGaugeAnimations();
+            StartHomeEntryGaugeAnimationsAfterPopup(waitedForDistancePopup);
+        }
+
+        if (_firstLaunchIntroBeforeDistancePopup && !_firstDayAfterPopupGateActive)
+        {
+            TryPresentFirstDayAfterPopup();
         }
 
         homeEntryNavSlideCoroutine = null;
@@ -3114,6 +3424,78 @@ public class HomeSceneManager : MonoBehaviour
         homeEntryAlbumSlideCoroutine = null;
         homeEntryCharacterFadeCoroutine = null;
         homeEntryCoroutine = null;
+    }
+
+    void SetBattleCountdownEntryAlpha(float alpha)
+    {
+        battleCountdownEntryAlpha = Mathf.Clamp01(alpha);
+        EnsureBattleCountdownReference();
+        if (battleCountdownText != null)
+        {
+            battleCountdownText.alpha = battleCountdownEntryAlpha;
+        }
+    }
+
+    IEnumerator FadeInBattleCountdownOnEntry()
+    {
+        float duration = Mathf.Max(0f, navButtonStageSlideInDuration);
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            SetBattleCountdownEntryAlpha(elapsed / duration);
+            yield return null;
+        }
+
+        SetBattleCountdownEntryAlpha(1f);
+        homeEntryCountdownFadeCoroutine = null;
+    }
+
+    bool IsHomeEntryBlockedByDistancePopup()
+    {
+        return _playDistancePopupGateActive
+            || _firstDayAfterPopupGateActive
+            || IsPlayDistancePopupOpen();
+    }
+
+    /// <summary>ポップアップ表示中、進場アニメーション対象を開始位置に置いて隠しておく。</summary>
+    void PrepareHomeEntryElementsOffScreen(bool navButtons, bool levelGauge, bool album)
+    {
+        if (navButtons)
+        {
+            float offsetX = Mathf.Max(0f, navButtonSlideInOffsetX);
+            PlaceNavButtonOffScreenRight(toScanButton, toScanButtonRestPosition, offsetX);
+            PlaceNavButtonOffScreenRight(toOutfitButton, toOutfitButtonRestPosition, offsetX);
+            PlaceNavButtonOffScreenRight(toCraftButton, toCraftButtonRestPosition, offsetX);
+            PlaceNoiseBookButtonOffScreenRight(offsetX);
+        }
+
+        if (levelGauge && levelGaugeRect != null)
+        {
+            levelGaugeRect.anchoredPosition = levelGaugeRestPosition
+                + Vector2.left * Mathf.Max(0f, levelGaugeSlideInOffsetX);
+        }
+
+        if (album)
+        {
+            EnsureHomeAlbumSlideInAnimator();
+            homeAlbumSlideInAnimator?.PrepareOffScreenBottom();
+        }
+    }
+
+    /// <summary>
+    /// ポップアップを閉じた後は距離ゲージを StartPostPopupDistanceGaugeOnBattleSequence が担当するため、
+    /// ここでは経験値ゲージのみ開始する（二重再生を防ぐ）。
+    /// </summary>
+    void StartHomeEntryGaugeAnimationsAfterPopup(bool waitedForDistancePopup)
+    {
+        if (waitedForDistancePopup)
+        {
+            StartExperienceEntryAnimations();
+            return;
+        }
+
+        TryStartHomeEntryGaugeAnimations();
     }
 
     bool ShouldAnimateCharacterFadeInOnHome()
@@ -3131,7 +3513,83 @@ public class HomeSceneManager : MonoBehaviour
 
         OutfitItemVisualHelper.ApplyHomeCharacterVariant(root);
         InvalidateHomeCharacterImageCache();
+        EnsureHomeCharacterLiveRigs(root);
+        EnsureHomeCharacterTapReaction(root);
         ApplyHomeAlbumVisual();
+    }
+
+    void EnsureHomeCharacterLiveRigs(Transform root)
+    {
+        for (int i = 0; i < root.childCount; i++)
+        {
+            Transform variant = root.GetChild(i);
+            if (variant.GetComponent<Image>() == null)
+            {
+                continue;
+            }
+
+            HomeCharacterLiveRig rig = variant.GetComponent<HomeCharacterLiveRig>();
+            if (!enableHomeCharacterLiveRig)
+            {
+                if (rig != null)
+                {
+                    rig.enabled = false;
+                }
+
+                continue;
+            }
+
+            if (rig == null)
+            {
+                variant.gameObject.AddComponent<HomeCharacterLiveRig>();
+            }
+            else if (!rig.enabled)
+            {
+                rig.enabled = true;
+            }
+        }
+    }
+
+    void EnsureHomeTapEffect()
+    {
+        HomeTapEffect effect = GetComponent<HomeTapEffect>();
+        if (effect == null && enableHomeTapEffect)
+        {
+            effect = gameObject.AddComponent<HomeTapEffect>();
+        }
+
+        if (effect != null)
+        {
+            effect.enabled = enableHomeTapEffect;
+        }
+    }
+
+    void EnsureHomeCharacterTapReaction(Transform root)
+    {
+        HomeCharacterTapReaction reaction = root.GetComponent<HomeCharacterTapReaction>();
+        if (!enableHomeCharacterTapReaction)
+        {
+            if (reaction != null)
+            {
+                reaction.enabled = false;
+            }
+
+            return;
+        }
+
+        try
+        {
+            if (reaction == null)
+            {
+                reaction = root.gameObject.AddComponent<HomeCharacterTapReaction>();
+            }
+
+            reaction.OnOutfitVariantChanged();
+        }
+        catch (Exception e)
+        {
+            Debug.LogException(e, root);
+        }
     }
 
     void ApplyHomeAlbumVisual()
@@ -3469,11 +3927,25 @@ public class HomeSceneManager : MonoBehaviour
             SetNavButtonAnchoredPosition(toCraftButton, toCraftButtonRestPosition);
         }
 
+        if (toNoiseBookButtonRestPositionCached)
+        {
+            SetNavButtonAnchoredPosition(toNoiseBookButton, toNoiseBookButtonRestPosition);
+        }
+
         RefreshToScanButtonState();
         if (!IsHomeNavigationBlockedByPlayDistancePopup())
         {
             RestoreHomeNavButtonVisual(toOutfitButton);
             RestoreHomeNavButtonVisual(toCraftButton);
+            RestoreHomeNavButtonVisual(toNoiseBookButton);
+        }
+    }
+
+    void PlaceNoiseBookButtonOffScreenRight(float offsetX)
+    {
+        if (toNoiseBookButtonRestPositionCached)
+        {
+            PlaceNavButtonOffScreenRight(toNoiseBookButton, toNoiseBookButtonRestPosition, offsetX);
         }
     }
 
@@ -3542,13 +4014,17 @@ public class HomeSceneManager : MonoBehaviour
         float craftDuration = stageDuration * Mathf.Max(1f, navButtonCraftSlideDurationScale);
         float outfitStartDelay = Mathf.Max(0f, navButtonOutfitSlideStartDelay);
         float craftStartDelay = Mathf.Max(outfitStartDelay, navButtonCraftSlideStartDelay);
+        float noiseBookDuration = stageDuration * Mathf.Max(1f, navButtonNoiseBookSlideDurationScale);
+        float noiseBookStartDelay = Mathf.Max(craftStartDelay, navButtonNoiseBookSlideStartDelay);
 
         PlaceNavButtonOffScreenRight(toScanButton, toScanButtonRestPosition, offsetX);
         PlaceNavButtonOffScreenRight(toOutfitButton, toOutfitButtonRestPosition, offsetX);
         PlaceNavButtonOffScreenRight(toCraftButton, toCraftButtonRestPosition, offsetX);
+        PlaceNoiseBookButtonOffScreenRight(offsetX);
         SetToScanButtonNavInteractable(false);
         SetNavButtonInteractable(toOutfitButton, false);
         SetNavButtonInteractable(toCraftButton, false);
+        SetNavButtonInteractable(toNoiseBookButton, false);
 
         if (stageDuration <= 0f && outfitDuration <= 0f && craftDuration <= 0f)
         {
@@ -3570,7 +4046,15 @@ public class HomeSceneManager : MonoBehaviour
             DelayedSlideNavButtonIn(toCraftButton, toCraftButtonRestPosition, craftStartDelay, craftDuration),
             () => craftSlideDone = true));
 
-        while (!stageSlideDone || !outfitSlideDone || !craftSlideDone)
+        bool noiseBookSlideDone = !toNoiseBookButtonRestPositionCached;
+        if (toNoiseBookButtonRestPositionCached)
+        {
+            StartCoroutine(RunCoroutineWithCompletion(
+                DelayedSlideNavButtonIn(toNoiseBookButton, toNoiseBookButtonRestPosition, noiseBookStartDelay, noiseBookDuration),
+                () => noiseBookSlideDone = true));
+        }
+
+        while (!stageSlideDone || !outfitSlideDone || !craftSlideDone || !noiseBookSlideDone)
         {
             yield return null;
         }
@@ -3580,6 +4064,7 @@ public class HomeSceneManager : MonoBehaviour
         {
             RestoreHomeNavButtonVisual(toOutfitButton);
             RestoreHomeNavButtonVisual(toCraftButton);
+            RestoreHomeNavButtonVisual(toNoiseBookButton);
         }
     }
 
@@ -4090,12 +4575,31 @@ public class HomeSceneManager : MonoBehaviour
         expSlotRingBuilt = true;
         expSlotRingBuiltCount = expSlotCount;
         CacheExpSlotRingLayoutState(layout);
+        StyleExpSlotsWithNeon();
 
         ResolveExperienceDisplayValues(out _, out int previewCurrent, out int previewRequired);
         float initialFillRatio = experienceEntryAnimationCoroutine != null
             ? 0f
             : GetExperienceFillRatio(previewCurrent, previewRequired);
         ApplyExpSlotRingFillRatio(initialFillRatio);
+    }
+
+    void StyleExpSlotsWithNeon()
+    {
+        if (levelGaugeNeon == null)
+        {
+            return;
+        }
+
+        var empties = new List<GameObject>(expSlotUnits.Count);
+        var filleds = new List<GameObject>(expSlotUnits.Count);
+        for (int i = 0; i < expSlotUnits.Count; i++)
+        {
+            empties.Add(expSlotUnits[i].Empty);
+            filleds.Add(expSlotUnits[i].Filled);
+        }
+
+        levelGaugeNeon.StyleSlots(empties, filleds);
     }
 
     GameObject CreateFilledSlotInstance(

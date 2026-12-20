@@ -16,7 +16,8 @@ public sealed class InGameLogManager : MonoBehaviour
     /// </summary>
     public bool IsEnabled(InGameLogCategory category)
     {
-        if (category == InGameLogCategory.None)
+        // 実機のリリースビルドではログを作らない（判定ごとの文字列作成で音ゲーがカクつくのを防ぐ）
+        if (category == InGameLogCategory.None || !Debug.isDebugBuild)
         {
             return false;
         }

@@ -46,15 +46,15 @@ MonoBehaviour:
     _volume: 1
     _pitch: 1
   - _id: CombatPlayerHit
-    _clip: {fileID: 8300000, guid: 0961c66ce593cde4f8a01aeaad5966c5, type: 3}
-    _volume: 0.3
+    _clip: {fileID: 8300000, guid: d89b6628fe854c4592846121cfb9174e, type: 3}
+    _volume: 0.8
     _pitch: 1
   - _id: CombatEnemyDefeat
     _clip: {fileID: 0}
     _volume: 1
     _pitch: 1
   - _id: CombatPlayerHeal
-    _clip: {fileID: 8300000, guid: e2a99a64ec751cb47b8b8499a31fd96b, type: 3}
+    _clip: {fileID: 8300000, guid: 468f84dd6eb34667a05ee68a1f1dda84, type: 3}
     _volume: 1
     _pitch: 1
   - _id: CombatSpGain
@@ -62,9 +62,9 @@ MonoBehaviour:
     _volume: 1
     _pitch: 1
   - _id: CombatPlayerDamage
-    _clip: {fileID: 8300000, guid: 0961c66ce593cde4f8a01aeaad5966c5, type: 3}
-    _volume: 0.3
-    _pitch: 2
+    _clip: {fileID: 8300000, guid: a34db3b206ee408c895f6df23ea01c36, type: 3}
+    _volume: 0.8
+    _pitch: 1
   - _id: BattleWaveStart
     _clip: {fileID: 8300000, guid: 8cf68dfe1815c2f43ad2e2d77ee3e44e, type: 3}
     _volume: 2
@@ -92,5 +92,21 @@ MonoBehaviour:
   - _id: UiTutorialNext
     _clip: {fileID: 8300000, guid: 57988bcd007055147affd1e533cf4d33, type: 3}
     _volume: 2
+    _pitch: 1
+  - _id: CombatPlayerAttackLaunch
+    _clip: {fileID: 8300000, guid: 0ae69e2693d1462ab74b930366b9b207, type: 3}
+    _volume: 0.8
+    _pitch: 1
+  - _id: CombatEnemyAttackLaunch
+    _clip: {fileID: 8300000, guid: f0f760d033834361981a764b62d56192, type: 3}
+    _volume: 0.8
+    _pitch: 1
+  - _id: CombatHadouLaunch
+    _clip: {fileID: 8300000, guid: a1d53faa12954752a580d63002046fc8, type: 3}
+    _volume: 0.8
+    _pitch: 1
+  - _id: QteMultiplierCharge
+    _clip: {fileID: 8300000, guid: c99c13673d1a46189503657fda202c9c, type: 3}
+    _volume: 0.8
     _pitch: 1
   _clips: []

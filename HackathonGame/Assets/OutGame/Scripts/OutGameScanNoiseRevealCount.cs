@@ -60,6 +60,9 @@ public static class OutGameScanNoiseRevealCount
         return pref > 0f ? pref : DefaultMetersPerCurrent;
     }
 
+    /// <summary>ノイズ 1 体を見つけるのに必要な距離（m）。</summary>
+    public static float MetersPerNoise => ResolveMetersPerNoiseStep(0f);
+
     public static float GetResolvedTotalDistanceMeters()
     {
         return LocationManager.GetTotalDistanceMeters();

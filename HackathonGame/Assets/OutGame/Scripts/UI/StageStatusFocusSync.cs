@@ -129,9 +129,14 @@ public class StageStatusFocusSync : MonoBehaviour
             return null;
         }
 
-        if (noiseObjectName == "SuperRare" || noiseObjectName == "Rare")
+        if (noiseObjectName.StartsWith("SuperRare", StringComparison.Ordinal))
         {
-            return noiseObjectName;
+            return "SuperRare";
+        }
+
+        if (noiseObjectName.StartsWith("Rare", StringComparison.Ordinal))
+        {
+            return "Rare";
         }
 
         if (noiseObjectName == "Normal" || noiseObjectName.StartsWith("Normal", StringComparison.Ordinal))

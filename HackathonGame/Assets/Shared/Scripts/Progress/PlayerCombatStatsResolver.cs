@@ -6,6 +6,14 @@ using UnityEngine;
 /// </summary>
 public static class PlayerCombatStatsResolver
 {
+    static readonly ItemType[] EquipmentSlots =
+    {
+        ItemType.Top,
+        ItemType.Bottom,
+        ItemType.CD,
+        ItemType.Weapon,
+    };
+
     static bool s_useDebugOverride;
     static int s_debugAttack;
     static int s_debugMaxHp;
@@ -29,15 +37,7 @@ public static class PlayerCombatStatsResolver
             return new PlayerCombatStats(s_debugAttack, s_debugMaxHp);
         }
 
-        int bonusAttack = 0;
-        int bonusMaxHp = 0;
-        OutfitLoadoutManager loadout = OutfitLoadoutManager.Instance;
-        if (loadout != null)
-        {
-            bonusAttack += RoundItemStat(loadout.GetSelected(ItemType.Weapon), item => item.attackPower);
-            bonusMaxHp += RoundItemStat(loadout.GetSelected(ItemType.Top), item => item.defense);
-            bonusMaxHp += RoundItemStat(loadout.GetSelected(ItemType.Bottom), item => item.defense);
-        }
+        ResolveEquipmentBonuses(out int bonusAttack, out int bonusMaxHp);
 
         PlayerLevelManager levelManager = PlayerLevelManager.Instance;
         if (levelManager != null)
@@ -58,9 +58,24 @@ public static class PlayerCombatStatsResolver
             return;
         }
 
-        bonusAttack += RoundItemStat(loadout.GetSelected(ItemType.Weapon), item => item.attackPower);
-        bonusMaxHp += RoundItemStat(loadout.GetSelected(ItemType.Top), item => item.defense);
-        bonusMaxHp += RoundItemStat(loadout.GetSelected(ItemType.Bottom), item => item.defense);
+        for (int i = 0; i < EquipmentSlots.Length; i++)
+        {
+            ItemData item = loadout.GetSelected(EquipmentSlots[i]);
+            bonusAttack += GetItemAttackBonus(item);
+            bonusMaxHp += GetItemMaxHpBonus(item);
+        }
+    }
+
+    /// <summary>アイテム単体の攻撃力ボーナス（attackPower）。</summary>
+    public static int GetItemAttackBonus(ItemData item)
+    {
+        return RoundItemStat(item, i => i.attackPower);
+    }
+
+    /// <summary>アイテム単体の最大HPボーナス（defense）。</summary>
+    public static int GetItemMaxHpBonus(ItemData item)
+    {
+        return RoundItemStat(item, i => i.defense);
     }
 
     static int RoundItemStat(ItemData item, Func<ItemData, float> selector)

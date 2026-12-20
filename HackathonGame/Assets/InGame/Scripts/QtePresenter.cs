@@ -178,6 +178,8 @@ public sealed class QtePresenter : MonoBehaviour
             }
 
             SafeResetLiveMultiplier();
+            // 2 レーン（残響）は入場演出の時点から 2 レーンで見せる。
+            _taikoRunner?.BeginLaneLayout(playbackContext);
             _layerIntro?.PrepareForShow();
             UniTask introTask = _layerIntro != null
                 ? _layerIntro.PlayIntroAsync(token)
@@ -188,7 +190,6 @@ public sealed class QtePresenter : MonoBehaviour
             await introTask;
 
             SafeBeginLiveMultiplierSession(battleSettings);
-            ShowTapButtonGuide();
 
             if (_taikoRunner == null)
             {
@@ -269,6 +270,8 @@ public sealed class QtePresenter : MonoBehaviour
         finally
         {
             HideTapButtonGuide();
+            // 退場演出・レイヤー非表示の後で 1 レーンへ戻す。
+            _taikoRunner?.EndLaneLayout();
 
             if (_jingleSource != null)
             {

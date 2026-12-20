@@ -24,6 +24,11 @@ public sealed class HpReactiveSliderBinder : MonoBehaviour
     [SerializeField]
     private Ease _tweenEase = Ease.OutCubic;
 
+    [SerializeField]
+    [Range(0f, 0.2f)]
+    [Tooltip("HP が 1 以上残っているときのゲージ最小表示割合。斜めゲージの端で残りわずかの HP が見えなくなるのを防ぐ。")]
+    private float _minVisibleRatioWhenAlive = 0.06f;
+
     private TextMeshProUGUI _hpLabel;
     private readonly List<IDisposable> _subscriptions = new List<IDisposable>();
     private Tweener _sliderTween;
@@ -43,7 +48,11 @@ public sealed class HpReactiveSliderBinder : MonoBehaviour
         if (_slider == null)
         {
             Debug.LogError("[HpReactiveSliderBinder] Slider が見つかりません。", this);
+            return;
         }
+
+        // グラデーション・残り火・目盛りなどの見た目を付け足す
+        HpBarFx.Attach(_slider);
     }
 
     private void OnDestroy()
@@ -189,17 +198,17 @@ public sealed class HpReactiveSliderBinder : MonoBehaviour
         _hpLabel.text = $"{currentHp} / {maxHp}";
     }
 
-    private static float ToRatio(int currentHp, int maxHp)
+    private float ToRatio(int currentHp, int maxHp)
     {
-        if (maxHp <= 0)
+        if (maxHp <= 0 || currentHp <= 0)
         {
             return 0f;
         }
 
         float ratio = (float)currentHp / maxHp;
-        if (ratio < 0f)
+        if (ratio < _minVisibleRatioWhenAlive)
         {
-            return 0f;
+            return _minVisibleRatioWhenAlive;
         }
 
         return ratio > 1f ? 1f : ratio;

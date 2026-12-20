@@ -22,10 +22,10 @@ MonoBehaviour:
     level1Attack: 100
     level1MaxHp: 1000
     level2Attack: 120
-    level2MaxHp: 120
-    level3Attack: 18
-    level3MaxHp: 145
-    level4Attack: 22
-    level4MaxHp: 175
-    level5Attack: 26
-    level5MaxHp: 210
+    level2MaxHp: 1150
+    level3Attack: 140
+    level3MaxHp: 1300
+    level4Attack: 160
+    level4MaxHp: 1450
+    level5Attack: 180
+    level5MaxHp: 1600

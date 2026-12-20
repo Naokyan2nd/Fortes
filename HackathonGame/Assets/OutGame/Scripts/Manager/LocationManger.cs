@@ -221,6 +221,20 @@ public class LocationManager : MonoBehaviour
         Instance = null;
     }
 
+    /// <summary>移動の記録（位置のログファイル）を消す。データを消して最初からやり直すときに使う。</summary>
+    public static void DeletePositionLogFile()
+    {
+#if UNITY_IOS && !UNITY_EDITOR
+        string path = Path.Combine(_GetIOSDocumentsPath(), "positions_log.txt");
+#else
+        string path = Path.Combine(Application.persistentDataPath, "positions_log.txt");
+#endif
+        if (File.Exists(path))
+        {
+            File.Delete(path);
+        }
+    }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Bootstrap()
     {
@@ -1776,28 +1790,27 @@ public class LocationManager : MonoBehaviour
         float playDistanceMeters = GetTotalDistanceMeters();
         float backgroundGpsMeters = GetBackgroundAccumulatedMeters();
         bool scheduleOn = HomeDailyDistanceSchedule.IsEnabled;
-        string distanceBlock = scheduleOn
-            ? $"<b><size=34><color=#FFD700>Play Distance (gauge) : {playDistanceMeters:F2} m</color></size></b>\n" +
-              $"<size=30><color=#7FDFFF>Background GPS today : {backgroundGpsMeters:F2} m</color></size>\n" +
-              $"<size=26><color=#AAAAAA>Walking credits Background GPS while daily schedule is on; Play Distance changes at rollover / first-play gift.</color></size>\n"
-            : $"<b><size=34><color=#FFD700>Total Distance : {playDistanceMeters:F2} m</color></size></b>\n";
+        const string section = "<size=115%><b><color=#5FE6E6>";
+        const string sectionEnd = "</color></b></size>";
 
+        // 移動距離・計測の画面（DistanceDebugScreenStyle）の右のカードに出す。見出しごとに分けて読みやすくする
         debugText.text =
-            $"<b><size=36>=== GPS TRACKER DEBUG ===</size></b>\n\n" +
-            $"<size=28>Daily schedule : <b>{(scheduleOn ? "ON" : "OFF")}</b></size>\n" +
-            distanceBlock +
-            $"<size=28>Mode : {trackingText}  |  Network : {networkText}</size>\n" +
-            $"<size=28>iOS Auth : <b>{lastIosAuthLabel}</b>  (need <b>Always</b> for SLC/background)</size>\n" +
-            $"<size=28>GPS : {lastGpsStatusMessage}  |  Accuracy : {accuracyText}</size>\n" +
-            $"<size=28>Position : {positionText}</size>\n" +
-            $"<size=28>--------------------------------------------------------------------------------</size>\n" +
-            $"<size=28><b>[APP STATUS]</b>                         |  <b>[BACKGROUND]</b>\n" +
-            $"App Launched : {appLaunchCount,3} times            |  Enter Background   : {backgroundEnterCount,3} times\n" +
-            $"App Killed   : {appKilledCount,3} times            |  Back to Foreground : {backgroundReturnCount,3} times\n" +
-            $"                                         |  <b>MM (SLC/killed) : {mmFileActivatedCount,3}</b> (Prefs)\n" +
-            $"                                         |  MM Log Lines      : {mmLogFileUpdateCount,3}\n" +
-            $"                                         |  Deferred Log      : {deferredLogFileUpdateCount,3}\n" +
-            $"<size=28>--------------------------------------------------------------------------------</size>";
+            $"{section}■ 距離{sectionEnd}\n" +
+            $"プレイ距離（ゲージ）：<b><color=#FFD94F>{playDistanceMeters:F2} m</color></b>\n" +
+            (scheduleOn
+                ? $"今日のバックグラウンド GPS：<color=#7FDFFF>{backgroundGpsMeters:F2} m</color>\n" +
+                  "<size=85%><color=#AAB0C8>毎日のまとめが ON のあいだ、歩いた距離はバックグラウンド GPS にたまり、切り替わりの時刻（と初回のプレゼント）でプレイ距離に足されます。</color></size>\n"
+                : "毎日のまとめ：OFF\n") +
+            $"\n{section}■ 計測{sectionEnd}\n" +
+            $"状態：<b>{trackingText}</b> ／ 通信：{networkText}\n" +
+            $"iOS の位置情報：<b>{lastIosAuthLabel}</b><size=85%><color=#AAB0C8>（バックグラウンドの計測には「常に」が必要）</color></size>\n" +
+            $"GPS：{lastGpsStatusMessage} ／ 精度：{accuracyText}\n" +
+            $"位置：{positionText}\n" +
+            $"\n{section}■ アプリ{sectionEnd}\n" +
+            $"起動 {appLaunchCount} 回 ／ 強制終了 {appKilledCount} 回\n" +
+            $"バックグラウンドへ {backgroundEnterCount} 回 ／ 復帰 {backgroundReturnCount} 回\n" +
+            $"\n{section}■ バックグラウンドの記録{sectionEnd}\n" +
+            $"MM（SLC・終了中）：<b>{mmFileActivatedCount}</b> 回 ／ MM ログ：{mmLogFileUpdateCount} 行 ／ Deferred ログ：{deferredLogFileUpdateCount} 行";
 
         debugText.ForceMeshUpdate();
     }

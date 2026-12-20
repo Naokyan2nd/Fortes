@@ -28,9 +28,9 @@ public sealed class HomeSceneManagerEditor : Editor
     SerializedProperty _scheduleDebugBackgroundAccumulatedMeters;
     SerializedProperty _scheduleDebugRecordedRealPreviousDayMeters;
 
-    SerializedProperty _enableLevelGaugeSecretDistanceDebugTap;
-    SerializedProperty _levelGaugeSecretTapCountRequired;
-    SerializedProperty _levelGaugeSecretTapWindowSeconds;
+    SerializedProperty _enableCreditsSecretDistanceDebugTap;
+    SerializedProperty _creditsSecretTapCountRequired;
+    SerializedProperty _creditsSecretTapWindowSeconds;
 
     SerializedProperty _playerLevelConfig;
     SerializedProperty _useManualLevelProgressForDebug;
@@ -78,9 +78,9 @@ public sealed class HomeSceneManagerEditor : Editor
         _scheduleDebugRecordedRealPreviousDayMeters =
             serializedObject.FindProperty("scheduleDebugRecordedRealPreviousDayMeters");
 
-        _enableLevelGaugeSecretDistanceDebugTap = serializedObject.FindProperty("enableLevelGaugeSecretDistanceDebugTap");
-        _levelGaugeSecretTapCountRequired = serializedObject.FindProperty("levelGaugeSecretTapCountRequired");
-        _levelGaugeSecretTapWindowSeconds = serializedObject.FindProperty("levelGaugeSecretTapWindowSeconds");
+        _enableCreditsSecretDistanceDebugTap = serializedObject.FindProperty("enableCreditsSecretDistanceDebugTap");
+        _creditsSecretTapCountRequired = serializedObject.FindProperty("creditsSecretTapCountRequired");
+        _creditsSecretTapWindowSeconds = serializedObject.FindProperty("creditsSecretTapWindowSeconds");
 
         _playerLevelConfig = serializedObject.FindProperty("playerLevelConfig");
         _useManualLevelProgressForDebug = serializedObject.FindProperty("useManualLevelProgressForDebug");
@@ -143,9 +143,9 @@ public sealed class HomeSceneManagerEditor : Editor
             "scheduleDebugStoredPreviousDayMeters",
             "scheduleDebugBackgroundAccumulatedMeters",
             "scheduleDebugRecordedRealPreviousDayMeters",
-            "enableLevelGaugeSecretDistanceDebugTap",
-            "levelGaugeSecretTapCountRequired",
-            "levelGaugeSecretTapWindowSeconds",
+            "enableCreditsSecretDistanceDebugTap",
+            "creditsSecretTapCountRequired",
+            "creditsSecretTapWindowSeconds",
             "playerLevelConfig",
             "useManualLevelProgressForDebug",
             "levelDisplayText",
@@ -167,7 +167,7 @@ public sealed class HomeSceneManagerEditor : Editor
         DrawNoisesAmountSection();
 
         EditorGUILayout.Space(6f);
-        DrawLevelGaugeSecretDebugTapSection();
+        DrawCreditsSecretDebugTapSection();
 
         EditorGUILayout.Space(6f);
         DrawPlayerLevelSection();
@@ -269,36 +269,30 @@ public sealed class HomeSceneManagerEditor : Editor
         }
     }
 
-    void DrawLevelGaugeSecretDebugTapSection()
+    void DrawCreditsSecretDebugTapSection()
     {
-        var home = (HomeSceneManager)target;
-
-        EditorGUILayout.LabelField("Level Gauge Secret Debug Tap", EditorStyles.boldLabel);
+        EditorGUILayout.LabelField("Credits Secret Debug Tap", EditorStyles.boldLabel);
         EditorGUILayout.HelpBox(
-            "开启后：在 Play 模式下快速点击 LevelGauge（默认 2 秒内连点 10 次）会进入 DistanceDebugScene。",
+            "开启后：在 Home 菜单的クレジット画面快速点击クレジット卡片的左上角（默认 2 秒内连点 10 次）会打开隐藏菜单（以通常模式重启、查看移动距离）。",
             MessageType.Info);
 
         EditorGUI.BeginChangeCheck();
         EditorGUILayout.PropertyField(
-            _enableLevelGaugeSecretDistanceDebugTap,
+            _enableCreditsSecretDistanceDebugTap,
             new GUIContent("Enable Secret Tap"));
-        using (new EditorGUI.DisabledScope(!_enableLevelGaugeSecretDistanceDebugTap.boolValue))
+        using (new EditorGUI.DisabledScope(!_enableCreditsSecretDistanceDebugTap.boolValue))
         {
             EditorGUILayout.PropertyField(
-                _levelGaugeSecretTapCountRequired,
+                _creditsSecretTapCountRequired,
                 new GUIContent("Required Tap Count"));
             EditorGUILayout.PropertyField(
-                _levelGaugeSecretTapWindowSeconds,
+                _creditsSecretTapWindowSeconds,
                 new GUIContent("Tap Window (seconds)"));
         }
 
         if (EditorGUI.EndChangeCheck())
         {
             serializedObject.ApplyModifiedProperties();
-            if (Application.isPlaying)
-            {
-                home.RefreshLevelGaugeSecretDebugTapBinding();
-            }
         }
     }
 
@@ -412,7 +406,8 @@ public sealed class HomeSceneManagerEditor : Editor
         EditorGUILayout.LabelField("Battle Rewards (SuperRare / Rare / Normal)", EditorStyles.boldLabel);
         EditorGUILayout.HelpBox(
             "Per-stage clear grants (editable below). Victory in MainScene adds these to saved inventory.\n"
-            + "Default: SuperRare stage → 5 SR + 5 R; Rare → 5 R + 5 N; Normal → 5 N.",
+            + "Default: SuperRare stage → 5 SR + 5 R; Rare → 5 R + 5 N; Normal → 5 N.\n"
+            + "EXP: granted to PlayerLevelManager at battle end (tutorial EXP only on first clear) and animated on ResultScene.",
             MessageType.None);
 
         EditorGUILayout.LabelField("Victory Grants Per Stage", EditorStyles.miniBoldLabel);

@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: BlackEnemy
   m_EditorClassIdentifier: Assembly-CSharp::InGame.EnemyDataSO
   _enemyId: Black
-  _maxHp: 100
+  _maxHp: 720
   _speed: 3
-  _attackPower: 50
+  _attackPower: 45
   _sprite: {fileID: 0}
   _viewPrefab: {fileID: 1451793573873134122, guid: 77fe100b69818c6408ca4de70234814f, type: 3}

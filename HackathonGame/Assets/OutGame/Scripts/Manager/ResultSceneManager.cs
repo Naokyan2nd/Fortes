@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Globalization;
+using Cysharp.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -69,7 +70,31 @@ public class ResultSceneManager : MonoBehaviour
     [SerializeField] private TMP_Text tutorialMaxExperienceText;
     [SerializeField] private Image tutorialExperienceBarFillImage;
 
+    [Header("EXP Gain Animation (after Result panel slide-in)")]
+    [SerializeField] private bool animateExpGain = true;
+    [SerializeField] private float expGainStartDelay = 0.2f;
+    [Tooltip("Seconds to fill one whole bar; partial fills scale proportionally.")]
+    [SerializeField] private float expGainSecondsPerFullBar = 1f;
+    [SerializeField] private float levelUpPauseSeconds = 0.4f;
+    [SerializeField] private string expEarnedFormat = "+ EXP. {0}";
+    [SerializeField] private string levelUpLabelText = "LEVEL UP!";
+    [Tooltip("Offset from the top-center of the active LevelBar.")]
+    [SerializeField] private Vector2 levelUpLabelOffset = new(0f, 10f);
+    [SerializeField] private Color levelUpLabelColor = new(1f, 0.85f, 0.25f, 1f);
+    [SerializeField] private float levelTextPunchScale = 1.45f;
+    [SerializeField] private AudioClip levelUpSeClip;
+    [SerializeField] [Range(0f, 1f)] private float levelUpSeVolume = 1f;
+
     private bool _experienceBarImageConfigured;
+    private bool _hasPendingExpGain;
+    private PlayerLevelGainResult _pendingExpGain;
+    private Coroutine _expGainCoroutine;
+    private TMP_Text _levelUpLabel;
+    private Coroutine _levelUpLabelCoroutine;
+    private Coroutine _levelTextPunchCoroutine;
+    private RectTransform _levelTextPunchTarget;
+    private Vector3 _levelTextPunchRestScale = Vector3.one;
+    private AudioSource _levelUpSeSource;
     private bool _useTutorialLevelBar;
     private AudioSource _resultBgmSource;
 
@@ -154,6 +179,7 @@ public class ResultSceneManager : MonoBehaviour
     {
         StopResultBgm();
         StopButtonEntrySequence();
+        StopExpGainAnimation();
         SnapAllEntryElementsToRest();
 
         if (OutfitLoadoutManager.Instance != null)
@@ -485,43 +511,72 @@ public class ResultSceneManager : MonoBehaviour
 
     void ApplyLevelProgressDisplay()
     {
-        EnsureLevelBarReferences();
+        if (_hasPendingExpGain || _expGainCoroutine != null)
+        {
+            return;
+        }
+
         ResolveLevelProgress(out int level, out int currentExp, out int maxExp);
+        ApplyLevelBarValues(level, currentExp, maxExp, GetExperienceFillRatio(currentExp, maxExp));
+    }
+
+    void ApplyLevelBarValues(int level, int currentExp, int maxExp, float fillRatio)
+    {
+        EnsureLevelBarReferences();
+        GetActiveLevelBar(out TMP_Text levelText, out TMP_Text currentText, out TMP_Text maxText, out Image fillImage);
+
+        if (levelText != null)
+        {
+            levelText.text = level.ToString(CultureInfo.InvariantCulture);
+        }
+
+        if (currentText != null)
+        {
+            currentText.text = FormatExperienceValue(currentExp);
+        }
+
+        if (maxText != null)
+        {
+            maxText.text = $"/ {FormatExperienceValue(maxExp)}";
+        }
 
         if (_useTutorialLevelBar)
         {
-            if (tutorialLevelDisplayText != null)
+            if (fillImage != null)
             {
-                tutorialLevelDisplayText.text = level.ToString(CultureInfo.InvariantCulture);
-            }
-
-            if (tutorialMaxExperienceText != null)
-            {
-                tutorialMaxExperienceText.text = $"/ {FormatExperienceValue(maxExp)}";
+                fillImage.fillAmount = Mathf.Clamp01(fillRatio);
             }
 
             return;
         }
 
-        if (levelDisplayText != null)
-        {
-            levelDisplayText.text = level.ToString(CultureInfo.InvariantCulture);
-        }
-
-        if (currentExperienceText != null)
-        {
-            currentExperienceText.text = FormatExperienceValue(currentExp);
-        }
-
-        if (maxExperienceText != null)
-        {
-            maxExperienceText.text = $"/ {FormatExperienceValue(maxExp)}";
-        }
-
-        ApplyExperienceBarFill(experienceBarFillImage, currentExp, maxExp);
+        ApplyExperienceBarFill(fillImage, fillRatio);
     }
 
-    void ApplyExperienceBarFill(Image fillImage, int currentExp, int maxExp)
+    void GetActiveLevelBar(out TMP_Text levelText, out TMP_Text currentText, out TMP_Text maxText, out Image fillImage)
+    {
+        if (_useTutorialLevelBar)
+        {
+            levelText = tutorialLevelDisplayText;
+            currentText = tutorialCurrentExperienceText;
+            maxText = tutorialMaxExperienceText;
+            fillImage = tutorialExperienceBarFillImage;
+            return;
+        }
+
+        levelText = levelDisplayText;
+        currentText = currentExperienceText;
+        maxText = maxExperienceText;
+        fillImage = experienceBarFillImage;
+    }
+
+    Transform GetActiveLevelBarRoot()
+    {
+        GameObject root = _useTutorialLevelBar ? tutorialLevelBarRoot : standardLevelBarRoot;
+        return root != null ? root.transform : null;
+    }
+
+    void ApplyExperienceBarFill(Image fillImage, float fillRatio)
     {
         if (fillImage == null)
         {
@@ -536,7 +591,291 @@ public class ResultSceneManager : MonoBehaviour
         }
 
         fillImage.color = experienceBarFillColor;
-        fillImage.fillAmount = GetExperienceFillRatio(currentExp, maxExp);
+        fillImage.fillAmount = Mathf.Clamp01(fillRatio);
+    }
+
+    int GetRequiredExpForLevel(int level)
+    {
+        if (PlayerLevelManager.Instance != null)
+        {
+            return PlayerLevelManager.Instance.GetExpRequiredForLevel(level);
+        }
+
+        return GetMaxExpForLevel(level);
+    }
+
+    void ApplyExperienceEarnedText(Transform outcomePanel, int gainedExp)
+    {
+        if (outcomePanel == null)
+        {
+            return;
+        }
+
+        Transform earned = outcomePanel.Find("ExperienceFrame/ExperienceEarned");
+        TMP_Text earnedText = earned != null ? earned.GetComponent<TMP_Text>() : null;
+        if (earnedText == null)
+        {
+            return;
+        }
+
+        earnedText.text = string.Format(
+            CultureInfo.InvariantCulture,
+            expEarnedFormat,
+            Mathf.Max(0, gainedExp));
+    }
+
+    void TryStartExpGainAnimation()
+    {
+        if (!_hasPendingExpGain || _expGainCoroutine != null)
+        {
+            return;
+        }
+
+        _expGainCoroutine = StartCoroutine(AnimateExpGain(_pendingExpGain));
+    }
+
+    void StopExpGainAnimation()
+    {
+        if (_expGainCoroutine != null)
+        {
+            StopCoroutine(_expGainCoroutine);
+            _expGainCoroutine = null;
+        }
+
+        if (_levelUpLabelCoroutine != null)
+        {
+            StopCoroutine(_levelUpLabelCoroutine);
+            _levelUpLabelCoroutine = null;
+        }
+
+        if (_levelUpLabel != null)
+        {
+            _levelUpLabel.gameObject.SetActive(false);
+        }
+
+        StopLevelTextPunch();
+        _hasPendingExpGain = false;
+    }
+
+    IEnumerator AnimateExpGain(PlayerLevelGainResult gain)
+    {
+        if (expGainStartDelay > 0f)
+        {
+            yield return new WaitForSeconds(expGainStartDelay);
+        }
+
+        int level = gain.PreviousLevel;
+        int fromExp = gain.PreviousLevelExp;
+        while (true)
+        {
+            int required = GetRequiredExpForLevel(level);
+            bool isFinalSegment = level >= gain.NewLevel;
+            int toExp = isFinalSegment ? gain.NewLevelExp : required;
+            yield return AnimateLevelBarSegment(level, fromExp, toExp, required, easeOut: isFinalSegment);
+
+            if (isFinalSegment)
+            {
+                break;
+            }
+
+            level++;
+            fromExp = 0;
+            ApplyLevelBarValues(level, 0, GetRequiredExpForLevel(level), 0f);
+            PlayLevelUpFeedback();
+
+            if (levelUpPauseSeconds > 0f)
+            {
+                yield return new WaitForSeconds(levelUpPauseSeconds);
+            }
+        }
+
+        _expGainCoroutine = null;
+        _hasPendingExpGain = false;
+        ApplyLevelProgressDisplay();
+    }
+
+    IEnumerator AnimateLevelBarSegment(int level, int fromExp, int toExp, int required, bool easeOut)
+    {
+        float span = required > 0
+            ? Mathf.Abs(toExp - fromExp) / (float)required
+            : toExp != fromExp ? 1f : 0f;
+        float duration = Mathf.Max(0f, expGainSecondsPerFullBar) * span;
+
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float eased = easeOut ? 1f - Mathf.Pow(1f - t, 3f) : t;
+            float exp = Mathf.Lerp(fromExp, toExp, eased);
+            float fill = required > 0 ? Mathf.Clamp01(exp / required) : eased;
+            ApplyLevelBarValues(level, Mathf.RoundToInt(exp), required, fill);
+            yield return null;
+        }
+
+        ApplyLevelBarValues(level, toExp, required, GetExperienceFillRatio(toExp, required));
+    }
+
+    void PlayLevelUpFeedback()
+    {
+        if (levelUpSeClip != null)
+        {
+            if (_levelUpSeSource == null)
+            {
+                _levelUpSeSource = gameObject.AddComponent<AudioSource>();
+                _levelUpSeSource.playOnAwake = false;
+                _levelUpSeSource.spatialBlend = 0f;
+            }
+
+            _levelUpSeSource.PlayOneShot(levelUpSeClip, Mathf.Clamp01(levelUpSeVolume));
+        }
+
+        GetActiveLevelBar(out TMP_Text levelText, out _, out _, out _);
+        if (levelText != null)
+        {
+            StopLevelTextPunch();
+            _levelTextPunchTarget = levelText.rectTransform;
+            _levelTextPunchRestScale = _levelTextPunchTarget.localScale;
+            _levelTextPunchCoroutine = StartCoroutine(AnimateLevelTextPunch());
+        }
+
+        TMP_Text label = EnsureLevelUpLabel();
+        if (label != null)
+        {
+            if (_levelUpLabelCoroutine != null)
+            {
+                StopCoroutine(_levelUpLabelCoroutine);
+            }
+
+            _levelUpLabelCoroutine = StartCoroutine(AnimateLevelUpLabel(label));
+        }
+    }
+
+    void StopLevelTextPunch()
+    {
+        if (_levelTextPunchCoroutine != null)
+        {
+            StopCoroutine(_levelTextPunchCoroutine);
+            _levelTextPunchCoroutine = null;
+        }
+
+        if (_levelTextPunchTarget != null)
+        {
+            _levelTextPunchTarget.localScale = _levelTextPunchRestScale;
+            _levelTextPunchTarget = null;
+        }
+    }
+
+    IEnumerator AnimateLevelTextPunch()
+    {
+        const float duration = 0.35f;
+        float elapsed = 0f;
+        while (elapsed < duration && _levelTextPunchTarget != null)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float scale = Mathf.Lerp(Mathf.Max(1f, levelTextPunchScale), 1f, 1f - Mathf.Pow(1f - t, 2f));
+            _levelTextPunchTarget.localScale = _levelTextPunchRestScale * scale;
+            yield return null;
+        }
+
+        _levelTextPunchCoroutine = null;
+        StopLevelTextPunch();
+    }
+
+    TMP_Text EnsureLevelUpLabel()
+    {
+        Transform root = GetActiveLevelBarRoot();
+        if (root == null)
+        {
+            return null;
+        }
+
+        if (_levelUpLabel != null && _levelUpLabel.transform.parent == root)
+        {
+            return _levelUpLabel;
+        }
+
+        if (_levelUpLabel != null)
+        {
+            Destroy(_levelUpLabel.gameObject);
+            _levelUpLabel = null;
+        }
+
+        TMP_Text template = FindLevelBarTextUnder(root, "FrontText");
+        if (template == null)
+        {
+            GetActiveLevelBar(out template, out _, out _, out _);
+        }
+
+        if (template == null)
+        {
+            return null;
+        }
+
+        GameObject labelObject = Instantiate(template.gameObject, root, false);
+        labelObject.name = "LevelUpLabel";
+        _levelUpLabel = labelObject.GetComponent<TMP_Text>();
+        _levelUpLabel.text = levelUpLabelText;
+        _levelUpLabel.color = levelUpLabelColor;
+        _levelUpLabel.alignment = TextAlignmentOptions.Bottom;
+        _levelUpLabel.textWrappingMode = TextWrappingModes.NoWrap;
+        _levelUpLabel.overflowMode = TextOverflowModes.Overflow;
+        _levelUpLabel.raycastTarget = false;
+
+        RectTransform labelRect = _levelUpLabel.rectTransform;
+        labelRect.localRotation = Quaternion.identity;
+        labelRect.anchorMin = new Vector2(0.5f, 1f);
+        labelRect.anchorMax = new Vector2(0.5f, 1f);
+        labelRect.pivot = new Vector2(0.5f, 0f);
+        labelRect.sizeDelta = new Vector2(600f, Mathf.Max(60f, template.rectTransform.rect.height));
+        labelRect.anchoredPosition = levelUpLabelOffset;
+        labelRect.SetAsLastSibling();
+        labelObject.SetActive(false);
+        return _levelUpLabel;
+    }
+
+    IEnumerator AnimateLevelUpLabel(TMP_Text label)
+    {
+        const float popDuration = 0.25f;
+        const float holdDuration = 0.6f;
+        const float fadeDuration = 0.4f;
+        const float riseDistance = 24f;
+
+        RectTransform rect = label.rectTransform;
+        Vector2 basePosition = levelUpLabelOffset;
+        Color baseColor = levelUpLabelColor;
+        label.gameObject.SetActive(true);
+
+        float elapsed = 0f;
+        while (elapsed < popDuration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / popDuration);
+            float overshoot = 1f + 0.25f * Mathf.Sin(t * Mathf.PI);
+            rect.localScale = Vector3.one * Mathf.Lerp(0.5f, 1f, t) * overshoot;
+            rect.anchoredPosition = basePosition;
+            label.color = new Color(baseColor.r, baseColor.g, baseColor.b, baseColor.a * t);
+            yield return null;
+        }
+
+        rect.localScale = Vector3.one;
+        label.color = baseColor;
+        yield return new WaitForSeconds(holdDuration);
+
+        elapsed = 0f;
+        while (elapsed < fadeDuration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / fadeDuration);
+            rect.anchoredPosition = basePosition + new Vector2(0f, riseDistance * t);
+            label.color = new Color(baseColor.r, baseColor.g, baseColor.b, baseColor.a * (1f - t));
+            yield return null;
+        }
+
+        label.gameObject.SetActive(false);
+        rect.anchoredPosition = basePosition;
+        _levelUpLabelCoroutine = null;
     }
 
     static float GetExperienceFillRatio(int currentExp, int maxExp)
@@ -650,6 +989,7 @@ public class ResultSceneManager : MonoBehaviour
 
         ApplyResultCharacterDrawOrder();
         _buttonEntryCoroutine = null;
+        TryStartExpGainAnimation();
     }
 
     void TryStartSlideIn(
@@ -945,9 +1285,24 @@ public class ResultSceneManager : MonoBehaviour
         bool useTutorialLevelBar = isVictory && TutorialStageIds.IsTutorialStageId(stageId);
         ApplyLevelBarVisibility(useTutorialLevelBar);
 
+        bool hasExpGain = BattleResultSession.TryConsumeExpGain(out PlayerLevelGainResult expGain);
+        _pendingExpGain = expGain;
+        _hasPendingExpGain = hasExpGain && animateExpGain && expGain.GainedExp > 0;
+        if (_hasPendingExpGain)
+        {
+            int previousRequired = GetRequiredExpForLevel(expGain.PreviousLevel);
+            ApplyLevelBarValues(
+                expGain.PreviousLevel,
+                expGain.PreviousLevelExp,
+                previousRequired,
+                GetExperienceFillRatio(expGain.PreviousLevelExp, previousRequired));
+        }
+
         ApplyTutorialNavigationRestriction(stageId, isVictory);
         ApplyBannerOutcome(isVictory);
         PlayResultBgm(isVictory);
+        // キャラクターの勝敗の一言は Home に戻ってから
+        HomeReturnSpeechSession.SetPendingOutcome(isVictory);
 
         string panelName = isVictory
             ? StageBattleStageIds.GetVictoryPanelNameForStageId(stageId)
@@ -964,6 +1319,7 @@ public class ResultSceneManager : MonoBehaviour
         if (panel != null)
         {
             panel.gameObject.SetActive(true);
+            ApplyExperienceEarnedText(panel, hasExpGain ? expGain.GainedExp : 0);
         }
         else
         {
@@ -997,7 +1353,7 @@ public class ResultSceneManager : MonoBehaviour
         _resultBgmSource.Stop();
         _resultBgmSource.clip = clip;
         _resultBgmSource.loop = loopResultBgm;
-        _resultBgmSource.volume = Mathf.Clamp01(resultBgmVolume);
+        _resultBgmSource.volume = Mathf.Clamp01(resultBgmVolume) * GameAudioSettings.BgmVolume.CurrentValue;
         _resultBgmSource.pitch = 1f;
         _resultBgmSource.Play();
     }

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
+using R3;
 using UnityEngine;
 using UnityEngine.Audio;
 using UnityEngine.SceneManagement;
@@ -48,12 +49,16 @@ public sealed class SoundManager : MonoBehaviour
     private AudioSource[] _seSources;
     private int _activeBgmIndex;
     private int _seRoundRobinIndex;
+    private float _appliedUserBgmVolume = 1f;
 
     private readonly HashSet<string> _warnedMissingKeys = new HashSet<string>();
     private bool _warnedMissingCatalog;
     private bool _warnedDisabled;
 
     public static SoundManager Instance => _instance;
+
+    /// <summary>シーン設定の BGM 音量にプレイヤー設定の BGM 倍率を掛けた実効音量。</summary>
+    private float EffectiveBgmVolume => _bgmVolume * _appliedUserBgmVolume;
 
     /// <summary>現在のループ BGM / QTE 用に操作する BGM チャンネル。</summary>
     public AudioSource ActiveBgmSource
@@ -137,6 +142,9 @@ public sealed class SoundManager : MonoBehaviour
     {
         if (_instance != null && _instance != this)
         {
+            // シーン破棄中の EnsureInstance() で生成された BGM 未設定の個体が残っていると、
+            // 次のシーンで初期 BGM が鳴らなくなるため、シーン側の設定を引き継がせる。
+            _instance.AdoptSceneConfigIfMissing(this);
             Destroy(gameObject);
             return;
         }
@@ -145,10 +153,70 @@ public sealed class SoundManager : MonoBehaviour
         DontDestroyOnLoad(gameObject);
         EnsureAudioSources();
         EnsureCatalog();
+        _appliedUserBgmVolume = GameAudioSettings.BgmVolume.CurrentValue;
+        GameAudioSettings.BgmVolume
+            .Subscribe(ApplyUserBgmVolume)
+            .AddTo(this);
 
         if (_playBgmOnAwake && HasInitialBgm() && !ShouldDeferInitialBgmForTutorialOpeningScene())
         {
-            PlayBgmImmediate(_initialBgmClip, _initialBgmResource, loop: true);
+            ResolveInitialBgm(out AudioClip clip, out AudioResource resource);
+            PlayBgmImmediate(clip, resource, loop: true);
+        }
+    }
+
+    /// <summary>
+    /// 実際に流すバトル BGM。装備中 CD にバトル BGM があればそれを優先する
+    /// （チュートリアルはスキル曲が既定のままなので BGM も既定）。
+    /// </summary>
+    private void ResolveInitialBgm(out AudioClip clip, out AudioResource resource)
+    {
+        if (!ShouldDeferInitialBgmForTutorialOpeningScene())
+        {
+            ItemData equippedCd = EquippedCdResolver.GetEquippedCd();
+            if (equippedCd != null && equippedCd.battleLoopBgm != null)
+            {
+                clip = equippedCd.battleLoopBgm;
+                resource = null;
+                return;
+            }
+        }
+
+        clip = _initialBgmClip;
+        resource = _initialBgmResource;
+    }
+
+    /// <summary>装備中 CD に関係なく、シーン既定のバトル BGM（チュートリアルの戦闘曲）に切り替える。</summary>
+    public void PlayDefaultBattleBgm()
+    {
+        if (!HasInitialBgm())
+        {
+            return;
+        }
+
+        PlayBgm(_initialBgmClip, _initialBgmResource, loop: true, fadeSeconds: _bgmCrossfadeSeconds);
+    }
+
+    /// <summary>既存インスタンスに初期 BGM / Catalog が無ければ、シーン配置の SoundManager から引き継ぐ。</summary>
+    private void AdoptSceneConfigIfMissing(SoundManager sceneManager)
+    {
+        if (sceneManager == null)
+        {
+            return;
+        }
+
+        if (!HasInitialBgm() && sceneManager.HasInitialBgm())
+        {
+            _initialBgmClip = sceneManager._initialBgmClip;
+            _initialBgmResource = sceneManager._initialBgmResource;
+            _bgmVolume = sceneManager._bgmVolume;
+            _bgmCrossfadeSeconds = sceneManager._bgmCrossfadeSeconds;
+            _playBgmOnAwake = sceneManager._playBgmOnAwake;
+        }
+
+        if (_catalog == null && sceneManager._catalog != null)
+        {
+            _catalog = sceneManager._catalog;
         }
     }
 
@@ -222,7 +290,7 @@ public sealed class SoundManager : MonoBehaviour
 
         float scale = Mathf.Max(0f, volumeScale);
         source.clip = entry.Clip;
-        source.volume = _seVolume * entry.PlaybackVolume * scale;
+        source.volume = _seVolume * GameAudioSettings.SeVolume.CurrentValue * entry.PlaybackVolume * scale;
         float pitch = pitchOverride ?? entry.PlaybackPitch;
         source.pitch = Mathf.Clamp(pitch, 0.01f, 3f);
         source.Play();
@@ -318,15 +386,16 @@ public sealed class SoundManager : MonoBehaviour
         }
 
         EnsureAudioSources();
+        ResolveInitialBgm(out AudioClip clip, out AudioResource resource);
 
         AudioSource active = ActiveBgmSource;
         if (active != null
             && active.isPlaying
-            && BgmMatches(active, _initialBgmClip, _initialBgmResource))
+            && BgmMatches(active, clip, resource))
         {
-            if (active.volume < _bgmVolume * 0.99f)
+            if (active.volume < EffectiveBgmVolume * 0.99f)
             {
-                active.volume = _bgmVolume;
+                active.volume = EffectiveBgmVolume;
             }
 
             if (Mathf.Abs(active.pitch - 1f) > 0.001f)
@@ -339,11 +408,11 @@ public sealed class SoundManager : MonoBehaviour
 
         if (!fadeIn)
         {
-            PlayBgmImmediate(_initialBgmClip, _initialBgmResource, loop: true);
+            PlayBgmImmediate(clip, resource, loop: true);
             return;
         }
 
-        PlayBgm(_initialBgmClip, _initialBgmResource, loop: true, fadeSeconds: _bgmCrossfadeSeconds);
+        PlayBgm(clip, resource, loop: true, fadeSeconds: _bgmCrossfadeSeconds);
     }
 
     private const string BgmScratchTweenId = "BgmScratchPitch";
@@ -485,6 +554,41 @@ public sealed class SoundManager : MonoBehaviour
         active.Play();
     }
 
+    /// <summary>
+    /// プレイヤー設定の BGM 倍率変更を、再生中チャンネルの現在音量へ比率で反映する
+    /// （QTE 中の減衰などシーン側で調整済みの相対音量を保つため）。
+    /// </summary>
+    /// <param name="userVolume">新しい BGM 倍率（0〜1）。</param>
+    private void ApplyUserBgmVolume(float userVolume)
+    {
+        float previousEffective = EffectiveBgmVolume;
+        _appliedUserBgmVolume = userVolume;
+        float nextEffective = EffectiveBgmVolume;
+        if (_bgmSources == null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < _bgmSources.Length; i++)
+        {
+            AudioSource source = _bgmSources[i];
+            if (source == null)
+            {
+                continue;
+            }
+
+            // 0 からの復帰は比率が取れないため、再生中のものだけ実効音量に戻す。
+            if (previousEffective > Mathf.Epsilon)
+            {
+                source.volume *= nextEffective / previousEffective;
+            }
+            else if (source.isPlaying)
+            {
+                source.volume = nextEffective;
+            }
+        }
+    }
+
     private static bool BgmMatches(AudioSource source, AudioClip clip, AudioResource resource)
     {
         if (resource != null && source.resource == resource)
@@ -521,7 +625,7 @@ public sealed class SoundManager : MonoBehaviour
         }
 
         ApplyBgmToSource(active, clip, resource, loop);
-        active.volume = _bgmVolume;
+        active.volume = EffectiveBgmVolume;
         active.Play();
     }
 
@@ -543,7 +647,7 @@ public sealed class SoundManager : MonoBehaviour
             DOTween.Kill(source, complete: false, id: BgmScratchTweenId);
             DOTween.Kill(source);
             source.Stop();
-            source.volume = _bgmVolume;
+            source.volume = EffectiveBgmVolume;
             source.pitch = 1f;
         }
     }
@@ -580,10 +684,10 @@ public sealed class SoundManager : MonoBehaviour
         AudioSource to = _bgmSources[nextIndex];
 
         float fromStart = from.volume;
-        float targetVolume = preserveFromVolume ? fromStart : _bgmVolume;
+        float targetVolume = preserveFromVolume ? fromStart : EffectiveBgmVolume;
         if (targetVolume <= 0.001f)
         {
-            targetVolume = _bgmVolume;
+            targetVolume = EffectiveBgmVolume;
         }
 
         ApplyBgmToSource(to, clip, resource, loop);

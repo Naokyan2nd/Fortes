@@ -182,11 +182,13 @@ public sealed class PlayerLevelManager : MonoBehaviour
         return IsMaxLevel ? Mathf.Max(1, CurrentLevelExp) : 0;
     }
 
-    public void AddExp(int amount)
+    public PlayerLevelGainResult AddExp(int amount)
     {
+        int previousLevel = CurrentLevel;
+        int previousLevelExp = CurrentLevelExp;
         if (amount <= 0)
         {
-            return;
+            return new PlayerLevelGainResult(previousLevel, previousLevelExp, previousLevel, previousLevelExp, 0);
         }
 
         int remaining = amount;
@@ -230,6 +232,7 @@ public sealed class PlayerLevelManager : MonoBehaviour
 
         SaveProgress();
         OnProgressChanged?.Invoke();
+        return new PlayerLevelGainResult(previousLevel, previousLevelExp, CurrentLevel, CurrentLevelExp, amount);
     }
 
     public void SetProgress(int level, int levelExp)

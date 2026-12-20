@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f3a4b5c6d7e84f901a3b4c5d6e7f8fca, type: 3}
   m_Name: DefaultQteTaikoSettings
   m_EditorClassIdentifier: 
-  _judgmentLineX: 0
+  _judgmentLineX: 560
   _noteLaneY: 0
   _postRollSeconds: 0.15
   _missFadeOutSeconds: 0.15
