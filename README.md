@@ -7,7 +7,7 @@
 
 ## デモ動画
 
-[https://youtu.be/zYEtYVh9mAM](https://youtu.be/zYEtYVh9mAM?si=zXtmhRsotPVVkKEy)
+https://youtu.be/8-kOFl3xdX8
 
 ---
 
